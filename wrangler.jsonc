@@ -1,0 +1,11 @@
+// Cloudflare Workers (recursos estáticos). Ver docs/DEPLOYMENT.md.
+// La app es una SPA: toda ruta que no sea un archivo devuelve index.html.
+// (NO usar _redirects con "/* /index.html 200": Workers lo rechaza por bucle infinito.)
+{
+  "name": "monitoreo-cajon-del-maipo",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

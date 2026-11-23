@@ -22,7 +22,7 @@
 | Edge Function `moderate-observation` | JWT | Verifica admin activo; vuelve a verificar las fotos en el servidor antes de publicarlas |
 | Storage `photos-original` | Privado | Cada persona sube solo a su carpeta. Lectura: autor y administración. Sin modificación ni borrado |
 | Storage `photos-public` | Lectura pública | Solo escribe la Edge Function, tras verificar que la foto no contiene EXIF/XMP/IPTC |
-| Sitio web (Cloudflare Pages) | Público | Cabeceras en `public/_headers`: CSP estricta (solo scripts propios; conexión solo a Supabase y OpenStreetMap), `frame-ancestors 'none'`, `nosniff`, HSTS y `Permissions-Policy` |
+| Sitio web (Cloudflare Workers) | Público | Cabeceras en `public/_headers`: CSP estricta (solo scripts propios; conexión solo a Supabase y OpenStreetMap), `frame-ancestors 'none'`, `nosniff`, HSTS y `Permissions-Policy` |
 
 ## 3. Inventario de datos personales (Ley 19.628 y Ley 21.719)
 

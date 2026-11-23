@@ -6,38 +6,39 @@
 |---|---|---|
 | Código | GitHub: `DanielPantoja-git/monitoreo-cajon-del-maipo` (privado) | ✅ |
 | Base de datos, autenticación, archivos y funciones | Supabase: `monitoreo-cajon-del-maipo`, región `sa-east-1` | ✅ |
-| Sitio web (PWA) | Cloudflare Pages | ⏳ conectar (pasos abajo) |
+| Sitio web (PWA) | Cloudflare Workers (recursos estáticos), `wrangler.jsonc` | ⏳ en publicación |
 | Integración continua, respaldos y mantener activo | GitHub Actions (`.github/workflows/`) | ✅ creados · ⏳ faltan los secretos del respaldo |
 
-## 1. Cloudflare Pages (una vez)
+## 1. Cloudflare (Workers con recursos estáticos)
 
-Se recomienda la **integración con Git**: cada `push` a `main` publica automáticamente y no hace falta guardar tokens.
+Cloudflare publica los sitios estáticos nuevos como **Workers con recursos estáticos**. La configuración está en `wrangler.jsonc` (nombre `monitoreo-cajon-del-maipo`, carpeta `dist`, modo **SPA**).
 
-1. Entrar a <https://dash.cloudflare.com> → *Workers & Pages* → *Create* → *Pages* → *Connect to Git*.
-2. Autorizar GitHub y elegir `monitoreo-cajon-del-maipo`.
-3. Configuración de compilación:
-   - **Framework preset**: *None* (o *Vite*)
+1. <https://dash.cloudflare.com> → *Workers & Pages* → *Create* → *Import a repository* → elegir `monitoreo-cajon-del-maipo`.
+2. Configuración de compilación:
    - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
-   - **Variables de entorno** (*Production* y *Preview*):
+   - **Deploy command**: `npx wrangler deploy`
+   - **Build variables** (*Settings → Build → Variables and secrets*). Deben estar disponibles **al compilar**, porque Vite las incrusta en el sitio:
      - `NODE_VERSION` = `22`
      - `VITE_SUPABASE_URL` = `https://pwcbzbckltmsmrjfizsb.supabase.co`
      - `VITE_SUPABASE_ANON_KEY` = la clave **publicable** (`sb_publishable_…`)
-4. *Save and Deploy*. Queda publicado en `https://<nombre>.pages.dev`.
+3. Cada `push` a `main` vuelve a compilar y publicar. Queda publicado en `https://monitoreo-cajon-del-maipo.<cuenta>.workers.dev`.
 
-> ⚠️ Nunca agregar la `service_role` como variable de Cloudflare: todo lo que empieza con `VITE_` termina dentro del sitio público.
+> ⚠️ Nunca agregar la `service_role` como variable: todo lo que empieza con `VITE_` termina dentro del sitio público.
 
-### Cabeceras y rutas
-`public/_headers` (seguridad y caché) y `public/_redirects` (rutas de la SPA) se copian a `dist/` y Cloudflare los aplica. La CSP se verificó localmente con un emulador de `_headers`: carga datos, gráficos, mapa y Service Worker.
+### Rutas de la SPA y cabeceras
+- Las rutas de la app (`/precipitaciones`, `/administracion/…`) se resuelven con `"not_found_handling": "single-page-application"` en `wrangler.jsonc`.
+- **No usar `_redirects` con `/* /index.html 200`**: Workers lo rechaza por bucle infinito (error 100324). Ocurrió en la primera publicación y se corrigió así.
+- `public/_headers` (CSP, HSTS, `nosniff` y caché de `sw.js`) se aplica igual en Workers.
+- Verificado localmente con `wrangler dev` (4.158.0): rutas de la app con 200, CSP aplicada y `sw.js` sin caché.
 
 ### Dominio propio (opcional)
-*Pages → Custom domains*. Si se usa, **agregarlo también** en Supabase (paso 2) y actualizar `connect-src`/`img-src` solo si cambia el dominio de Supabase.
+*Worker → Settings → Domains & Routes*. Si se usa, agregarlo también en Supabase (paso 2).
 
 ## 2. Supabase después de publicar
 
 *Authentication → URL Configuration*:
-- **Site URL**: `https://<nombre>.pages.dev` (o el dominio propio)
-- **Redirect URLs**: `https://<nombre>.pages.dev/**`. Mantener `http://localhost:5173/**` solo mientras haya desarrollo.
+- **Site URL**: `https://monitoreo-cajon-del-maipo.<cuenta>.workers.dev` (o el dominio propio)
+- **Redirect URLs**: `https://monitoreo-cajon-del-maipo.<cuenta>.workers.dev/**`. Mantener `http://localhost:5173/**` solo mientras haya desarrollo.
 
 Sin esto, los enlaces de invitación y de recuperación de contraseña apuntan a `localhost`. Completar también los pasos pendientes de `docs/AUTHENTICATION.md` (registro libre desactivado, SMTP propio y correos en español).
 
