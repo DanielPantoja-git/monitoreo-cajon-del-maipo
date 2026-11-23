@@ -16,6 +16,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Vulnerabilidades conocidas en dependencias que llegan al sitio publicado
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: bash scripts/backup/test-backup-crypto.sh

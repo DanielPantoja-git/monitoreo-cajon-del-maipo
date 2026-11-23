@@ -69,6 +69,7 @@ Verificados en noviembre de 2026 con fuentes secundarias que coinciden entre sí
 | Mensual | Supabase → *Advisors* (seguridad y rendimiento). Solo deben aparecer las advertencias aceptadas de SECURITY.md §7 |
 | Trimestral | **Simulacro de restauración** en un proyecto de prueba (BACKUP_AND_RESTORE.md) y registro en §7 |
 | Trimestral | Revisar cuentas: desactivar las de quienes ya no participan |
+| Al fallar CI por `npm audit` | Actualizar la dependencia afectada a una versión corregida (publicada hace al menos 2 semanas), ejecutar las pruebas y desplegar |
 | Semestral | Actualizar dependencias (`npm outdated`), ejecutar `npm test`, `npm run build` y las pruebas de `supabase/tests/`, y revisar avisos de seguridad (`npm audit`) |
 | Al terminar las pruebas | *Administración → Datos simulados → Eliminar* antes del uso real |
 
@@ -99,4 +100,5 @@ Verificados en noviembre de 2026 con fuentes secundarias que coinciden entre sí
 | Fecha | Persona | Actividad | Resultado |
 |---|---|---|---|
 | 23/11/2026 | Desarrollo | Puesta en marcha (fases 0–6, 8, 9). Pruebas: 119 unitarias, 54 SQL, E2E por fase | OK |
+| 23/11/2026 | Desarrollo | `npm audit`: 3 vulnerabilidades altas y 2 bajas en producción (react-router, zod, auth-js). Actualizadas a react-router-dom 7.18.5, zod 4.6.7, supabase-js 2.119.0 y resolvers 5.9.2, también en las Edge Functions. Producción: **0 vulnerabilidades**. Quedan avisos solo en herramientas de desarrollo (vite, vitest, glob de workbox) | OK; revisar herramientas de desarrollo en la próxima actualización semestral |
 | | | Primer respaldo real y simulacro de restauración | **Pendiente** |

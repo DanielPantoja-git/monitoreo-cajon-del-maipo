@@ -11,8 +11,8 @@
 //    y la bitácora con su identidad.
 // 5. Registra 'user.invited' en audit_logs.
 // =============================================================================
-import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
-import { z } from 'npm:zod@3.25.28';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { z } from 'npm:zod@4.6.7';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

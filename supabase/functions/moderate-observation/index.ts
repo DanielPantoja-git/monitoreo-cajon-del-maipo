@@ -10,8 +10,8 @@
 // 3. Aplica la moderación con el JWT del admin (RPC auditada, motivo obligatorio).
 // 4. Si la observación deja de estar publicada, retira la copia pública.
 // =============================================================================
-import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
-import { z } from 'npm:zod@3.25.28';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { z } from 'npm:zod@4.6.7';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

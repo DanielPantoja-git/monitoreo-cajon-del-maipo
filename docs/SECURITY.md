@@ -60,7 +60,7 @@
 - Fotos re-codificadas en el navegador y **verificadas otra vez en el servidor** antes de publicarse (probado con una foto con EXIF subida por un cliente que omitió la limpieza).
 - Respaldos cifrados con AES-256 (PBKDF2, 200 000 iteraciones) y verificación SHA-256 antes de restaurar.
 - Todo en HTTPS (Cloudflare con HSTS y Supabase).
-- Dependencias fijadas a versiones exactas (`package.json`, `package-lock.json`).
+- Dependencias fijadas a versiones exactas (`package.json`, `package-lock.json`). CI ejecuta `npm audit --omit=dev --audit-level=high` en cada cambio. Al 23/11/2026: 0 vulnerabilidades en dependencias de producción.
 
 ## 5. Derechos de los titulares (procedimiento)
 
