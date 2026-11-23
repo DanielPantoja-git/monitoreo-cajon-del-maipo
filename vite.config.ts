@@ -5,7 +5,12 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Marca de compilación: cambia en cada despliegue, por lo que el Service Worker
+// también cambia y el navegador ofrece la actualización (incluye las cabeceras nuevas).
+const BUILD_STAMP = new Date().toISOString();
+
 export default defineConfig({
+  define: { __APP_BUILD__: JSON.stringify(BUILD_STAMP) },
   plugins: [
     react(),
     tailwindcss(),

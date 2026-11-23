@@ -85,3 +85,9 @@ Las solicitudes (acceso, rectificación, supresión, oposición y portabilidad) 
 ## 7. Advertencias del advisor de Supabase aceptadas
 
 `authenticated_security_definer_function_executable` (9 funciones `admin_*` y `get_my_stations`). Es intencional: cada función valida el rol internamente (pruebas C2, S1 y E2E).
+
+## 8. Nota sobre la CSP y el Service Worker
+
+Las peticiones que hace el **Service Worker** (por ejemplo, la caché de teselas del mapa) se rigen por `connect-src`, no por `img-src`. Por eso `tile.openstreetmap.org` está en **ambas**. Faltaba en `connect-src`, y en la versión publicada el mapa quedaba gris desde la segunda visita (cuando el SW ya controla la página). Se verificó con dos visitas seguidas en el mismo perfil del navegador.
+
+Al cambiar `_headers`, los navegadores con el SW antiguo mantienen la política anterior hasta que el SW se actualiza. Cada compilación incluye una marca de versión (`__APP_BUILD__`, visible al pie) que fuerza un SW nuevo, y la app ofrece "Actualizar".

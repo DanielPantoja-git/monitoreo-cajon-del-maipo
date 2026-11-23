@@ -1,6 +1,6 @@
 # Cloudflare Pages — cabeceras de seguridad (docs/SECURITY.md)
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://pwcbzbckltmsmrjfizsb.supabase.co; connect-src 'self' https://pwcbzbckltmsmrjfizsb.supabase.co wss://pwcbzbckltmsmrjfizsb.supabase.co; worker-src 'self'; manifest-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://pwcbzbckltmsmrjfizsb.supabase.co; connect-src 'self' https://tile.openstreetmap.org https://pwcbzbckltmsmrjfizsb.supabase.co wss://pwcbzbckltmsmrjfizsb.supabase.co; worker-src 'self'; manifest-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
