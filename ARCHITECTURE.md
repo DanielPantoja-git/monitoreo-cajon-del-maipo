@@ -158,7 +158,7 @@ Los períodos de consulta se alinean a la hora de lectura (08:00 America/Santiag
 - Una pérdida de conectividad **no** cierra la sesión. Si el refresh falla al volver la conexión, se pide reautenticación **sin tocar la cola offline**.
 - Desactivación: `account_status = 'disabled'`, cierre global de sesiones (`auth.admin.signOut(user, 'global')`) y bloqueo en RLS. Los históricos se mantienen intactos.
 - Mensajes neutros en recuperación de contraseña ("Si la dirección existe, recibirá un correo").
-- **En la Fase 1** todos son visitantes. El selector "Vista previa de rol" existe **solo en desarrollo** (`import.meta.env.DEV`), no aparece en producción y no otorga permisos reales.
+- El rol que muestra la interfaz proviene del perfil en el servidor (el selector de "vista previa de rol" de la Fase 1 se eliminó). Detalle y pasos del panel en [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
 ## 9. Estrategia offline (Fase 6)
 
@@ -210,8 +210,8 @@ Generador determinista (`services/measurements/simulated.ts`) con 4 estaciones e
 | 0 | Auditoría, este documento | ✅ |
 | 1 | Fundación: app ejecutable, navegación por rol, identidad visual, dashboard/historial/mapa con datos simulados, PWA base, pruebas de dominio | ✅ |
 | 2 | Esquema PostgreSQL (7 migraciones), RLS + privilegios por columna, RPC, datos simulados en BD, tipos generados, 54 pruebas SQL | ✅ |
-| 3 | Auth: login, invitaciones, roles, asignaciones, desactivación, sesión persistente | ⏳ siguiente |
-| 4 | Formularios de precipitación, temperatura y observaciones (con fotos saneadas) | ⏳ |
+| 3 | Auth: login, recuperación, invitaciones (Edge Function `invite-observer`), roles desde el servidor, asignaciones, desactivación y revocación, sesión persistente con perfil en caché — ver [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | ✅ |
+| 4 | Formularios de precipitación, temperatura y observaciones (con fotos saneadas) | ⏳ siguiente |
 | 5 | Visualización conectada a Supabase | ⏳ |
 | 6 | Cola offline, sincronización idempotente | ⏳ |
 | 7 | ESP32: función de ingesta, simulador, firmware | ⏳ |

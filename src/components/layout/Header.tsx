@@ -1,13 +1,12 @@
 import { MapPin, Menu, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { COMMUNE_NAME } from '@/constants/app';
-import { ROLE_LABELS } from '@/constants/labels';
 import { useSession } from '@/services/auth/SessionContext';
 import { ConnectionStatus } from '@/components/sync/ConnectionStatus';
-import type { UserRole } from '@/types/domain';
 
 export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
-  const { role, isAuthenticated, previewRole, setPreviewRole } = useSession();
+  const { isAuthenticated, profile, session } = useSession();
+  const displayName = profile?.full_name?.split(' ')[0] || session?.user.email?.split('@')[0] || 'Mi cuenta';
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -29,35 +28,13 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ConnectionStatus />
-
-          {import.meta.env.DEV && (
-            <label className="hidden items-center gap-2 rounded-lg border border-dashed border-warn-700/40 bg-warn-50 px-2 py-1 text-xs text-warn-700 md:flex">
-              Vista previa de rol (solo desarrollo)
-              <select
-                className="rounded border border-warn-700/30 bg-white px-1 py-0.5"
-                value={previewRole ?? 'visitor'}
-                onChange={(e) => {
-                  const v = e.target.value as UserRole;
-                  setPreviewRole(v === 'visitor' ? null : v);
-                }}
-              >
-                {(['visitor', 'observer', 'admin'] as const).map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
           <Link
-            to="/ingresar"
+            to={isAuthenticated ? '/mi-cuenta' : '/ingresar'}
             className="flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-sm font-semibold hover:bg-surface"
+            aria-label={isAuthenticated ? 'Mi cuenta' : 'Ingresar'}
           >
             <UserRound className="size-5" />
-            <span className="hidden sm:inline">
-              {isAuthenticated ? ROLE_LABELS[role] : 'Ingresar'}
-            </span>
+            <span className="hidden max-w-32 truncate sm:inline">{isAuthenticated ? displayName : 'Ingresar'}</span>
           </Link>
         </div>
       </div>

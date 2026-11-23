@@ -12,6 +12,9 @@ import { MyStationsPage } from '@/pages/stations/MyStationsPage';
 import { DevicesPage } from '@/pages/devices/DevicesPage';
 import { AdminPage } from '@/pages/admin/AdminPage';
 import { LoginPage } from '@/pages/login/LoginPage';
+import { ForgotPasswordPage } from '@/pages/login/ForgotPasswordPage';
+import { SetPasswordPage } from '@/pages/login/SetPasswordPage';
+import { AccountPage } from '@/pages/account/AccountPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 const queryClient = new QueryClient({
@@ -39,6 +42,9 @@ const router = createBrowserRouter([
       { path: 'dispositivos', element: <DevicesPage /> },
       { path: 'administracion', element: <AdminPage /> },
       { path: 'ingresar', element: <LoginPage /> },
+      { path: 'recuperar-contrasena', element: <ForgotPasswordPage /> },
+      { path: 'nueva-contrasena', element: <SetPasswordPage /> },
+      { path: 'mi-cuenta', element: <AccountPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

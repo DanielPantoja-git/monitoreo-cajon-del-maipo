@@ -688,6 +688,20 @@ export type Database = {
         Args: { p_changes: Json; p_measurement_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          account_status: Database["public"]["Enums"]["account_status"]
+          created_at: string
+          disabled_at: string
+          email: string
+          full_name: string
+          id: string
+          last_sign_in_at: string
+          role: Database["public"]["Enums"]["user_role"]
+          stations: Json
+        }[]
+      }
       admin_moderate_observation: {
         Args: {
           p_observation_id: string

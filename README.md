@@ -6,10 +6,11 @@ Aplicación web (PWA) para registrar y consultar precipitaciones, temperaturas y
 
 ## Estado
 
-**Fases 1 y 2 completadas.**
+**Fases 1, 2 y 3 completadas.**
 - Aplicación ejecutable localmente.
 - Base de datos en Supabase con seguridad por filas y por columna, y datos simulados.
-- El frontend aún muestra datos simulados generados en el navegador; la conexión a Supabase se hace en la Fase 5. El inicio de sesión llega en la Fase 3.
+- Inicio de sesión, invitaciones y administración de cuentas.
+- El frontend aún muestra datos simulados generados en el navegador; la conexión a Supabase se hace en la Fase 5. 
 
 Ver [ARCHITECTURE.md](ARCHITECTURE.md) y [docs/DATABASE.md](docs/DATABASE.md).
 
@@ -31,8 +32,6 @@ npm run preview    # servir la compilación → http://localhost:4173
 
 El modo offline (Service Worker) solo funciona con `build` + `preview` (o en producción), no con `dev`.
 
-En desarrollo, el encabezado muestra un selector **"Vista previa de rol (solo desarrollo)"** para revisar la navegación de observador y administrador. No existe en producción y no otorga permisos.
-
 ## Variables de entorno
 
 Copiar `.env.example` a `.env.local` con la URL y la clave **publicable** de Supabase (*Project Settings → API Keys*). Nunca la `service_role`. `.env.local` está en `.gitignore`.
@@ -41,5 +40,6 @@ Copiar `.env.example` a `.env.local` con la URL y la clave **publicable** de Sup
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — diagnóstico, arquitectura, modelo de datos y plan por fases
 - [docs/DATABASE.md](docs/DATABASE.md) — tablas, reglas, permisos por rol, RPC y pruebas SQL
+- [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — invitaciones, sesión, revocación y **pasos pendientes en el panel de Supabase**
 - [docs/PROMPT_MAESTRO.md](docs/PROMPT_MAESTRO.md) — requisitos completos
 - [docs/referencias/](docs/referencias/) — diseño de referencia (plataforma y bot de Telegram)
