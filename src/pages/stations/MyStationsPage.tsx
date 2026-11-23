@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, MapPin, RadioTower } from 'lucide-react';
+import { CheckCircle2, CircleAlert, CloudRain, MapPin, MessageSquareText, RadioTower, Thermometer } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MyRecords } from '@/components/stations/MyRecords';
+import { Button } from '@/components/ui/button';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { PhasePlaceholder } from '@/components/layout/PhasePlaceholder';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -33,7 +35,9 @@ function StationsList() {
     );
   }
 
+  const nameOf = (id: string) => data.find((s) => s.id === id)?.sector ?? '—';
   return (
+    <>
     <ul className="grid gap-3 md:grid-cols-2">
       {data.map((s) => (
         <li key={s.id}>
@@ -70,13 +74,22 @@ function StationsList() {
                 </>
               )}
             </dl>
+            {s.assigned_at && (
+              <div className="mt-auto grid grid-cols-1 gap-2 pt-2 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3">
+                <Button asChild className="min-h-12"><Link to={`/registrar/precipitacion?estacion=${s.id}`}><CloudRain /> Lluvia</Link></Button>
+                <Button asChild variant="outline" className="min-h-12"><Link to={`/registrar/temperatura?estacion=${s.id}`}><Thermometer /> Temperatura</Link></Button>
+                <Button asChild variant="outline" className="min-h-12"><Link to="/registrar/observacion"><MessageSquareText /> Reportar</Link></Button>
+              </div>
+            )}
             {role === 'admin' && !s.assigned_at && (
-              <p className="text-xs text-muted">Visible por ser administrador (sin asignación propia).</p>
+              <p className="text-xs text-muted">Visible por ser administrador. Para registrar aquí, asígnese la estación.</p>
             )}
           </Card>
         </li>
       ))}
     </ul>
+    <MyRecords stationName={nameOf} />
+    </>
   );
 }
 
@@ -88,13 +101,6 @@ export function MyStationsPage() {
         description="Estaciones donde usted puede registrar mediciones. La ubicación exacta solo la ven usted y la administración."
       />
       <StationsList />
-      <PhasePlaceholder
-        phase="Fase 4"
-        items={[
-          'Registro de precipitación con intervalo, estado de lectura y fotografía',
-          'Registro de temperatura y observaciones de terreno',
-        ]}
-      />
     </RequireRole>
   );
 }

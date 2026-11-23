@@ -6,10 +6,11 @@ Aplicación web (PWA) para registrar y consultar precipitaciones, temperaturas y
 
 ## Estado
 
-**Fases 1, 2 y 3 completadas.**
+**Fases 1 a 4 completadas.**
 - Aplicación ejecutable localmente.
 - Base de datos en Supabase con seguridad por filas y por columna, y datos simulados.
 - Inicio de sesión, invitaciones y administración de cuentas.
+- Formularios reales de precipitación, temperatura y observaciones, con fotos sin GPS.
 - El frontend aún muestra datos simulados generados en el navegador; la conexión a Supabase se hace en la Fase 5. 
 
 Ver [ARCHITECTURE.md](ARCHITECTURE.md) y [docs/DATABASE.md](docs/DATABASE.md).
@@ -40,6 +41,8 @@ Copiar `.env.example` a `.env.local` con la URL y la clave **publicable** de Sup
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — diagnóstico, arquitectura, modelo de datos y plan por fases
 - [docs/DATABASE.md](docs/DATABASE.md) — tablas, reglas, permisos por rol, RPC y pruebas SQL
+- [docs/PRECIPITATION_PROTOCOL.md](docs/PRECIPITATION_PROTOCOL.md) — criterios de registro para observadores
+- [supabase/tests/README.md](supabase/tests/README.md) — cómo ejecutar las pruebas SQL y de extremo a extremo
 - [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — invitaciones, sesión, revocación y **pasos pendientes en el panel de Supabase**
 - [docs/PROMPT_MAESTRO.md](docs/PROMPT_MAESTRO.md) — requisitos completos
 - [docs/referencias/](docs/referencias/) — diseño de referencia (plataforma y bot de Telegram)

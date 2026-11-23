@@ -211,8 +211,8 @@ Generador determinista (`services/measurements/simulated.ts`) con 4 estaciones e
 | 1 | Fundación: app ejecutable, navegación por rol, identidad visual, dashboard/historial/mapa con datos simulados, PWA base, pruebas de dominio | ✅ |
 | 2 | Esquema PostgreSQL (7 migraciones), RLS + privilegios por columna, RPC, datos simulados en BD, tipos generados, 54 pruebas SQL | ✅ |
 | 3 | Auth: login, recuperación, invitaciones (Edge Function `invite-observer`), roles desde el servidor, asignaciones, desactivación y revocación, sesión persistente con perfil en caché — ver [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | ✅ |
-| 4 | Formularios de precipitación, temperatura y observaciones (con fotos saneadas) | ⏳ siguiente |
-| 5 | Visualización conectada a Supabase | ⏳ |
+| 4 | Formularios de precipitación (8 estados, continuidad de períodos, aviso de superposición), temperatura (condición del sensor) y observaciones; fotos saneadas sin EXIF/GPS en bucket privado; envío idempotente; "Mis registros" — ver [docs/PRECIPITATION_PROTOCOL.md](docs/PRECIPITATION_PROTOCOL.md) | ✅ |
+| 5 | Visualización conectada a Supabase | ⏳ siguiente |
 | 6 | Cola offline, sincronización idempotente | ⏳ |
 | 7 | ESP32: función de ingesta, simulador, firmware | ⏳ |
 | 8 | Administración, moderación, correcciones, bitácora | ⏳ |

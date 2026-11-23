@@ -15,7 +15,7 @@ import { formatChile } from '@/utils/datetime';
 
 export function ObservationsPage() {
   const { data, isLoading, isError } = usePublicData();
-  const { isAuthenticated } = useSession();
+  const { role } = useSession();
 
   if (isLoading) return <Loading />;
   if (isError || !data) return <LoadError />;
@@ -28,9 +28,11 @@ export function ObservationsPage() {
         title="Observaciones de terreno"
         description="Reportes publicados por observadores comunitarios. Cada uno indica si fue verificado."
         actions={
-          isAuthenticated ? (
-            <Button disabled title="Disponible en la Fase 4">
-              <Plus /> Reportar observación
+          role === 'observer' || role === 'admin' ? (
+            <Button asChild>
+              <Link to="/registrar/observacion">
+                <Plus /> Reportar observación
+              </Link>
             </Button>
           ) : (
             <Button asChild variant="outline">

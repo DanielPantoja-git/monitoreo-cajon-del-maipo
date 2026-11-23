@@ -42,3 +42,18 @@ export function describeDelay(hours: number): string {
   if (hours < 48) return `${Math.round(hours)} h`;
   return `${Math.round(hours / 24)} días`;
 }
+
+/**
+ * Valor de <input type="datetime-local"> ("2026-11-23T08:00") interpretado
+ * SIEMPRE como hora de Chile, aunque el teléfono tenga otra zona configurada.
+ */
+export function chileInputToUtc(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const d = fromZonedTime(`${value}:00`, APP_TIMEZONE);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Instante → valor para <input type="datetime-local"> en hora de Chile. */
+export function utcToChileInput(instant: Date | string): string {
+  return formatInTimeZone(instant, APP_TIMEZONE, "yyyy-MM-dd'T'HH:mm");
+}

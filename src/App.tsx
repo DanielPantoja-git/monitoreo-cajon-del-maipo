@@ -15,6 +15,9 @@ import { LoginPage } from '@/pages/login/LoginPage';
 import { ForgotPasswordPage } from '@/pages/login/ForgotPasswordPage';
 import { SetPasswordPage } from '@/pages/login/SetPasswordPage';
 import { AccountPage } from '@/pages/account/AccountPage';
+import { RecordPrecipitationPage } from '@/pages/record/RecordPrecipitationPage';
+import { RecordTemperaturePage } from '@/pages/record/RecordTemperaturePage';
+import { ReportObservationPage } from '@/pages/record/ReportObservationPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 const queryClient = new QueryClient({
@@ -45,6 +48,9 @@ const router = createBrowserRouter([
       { path: 'recuperar-contrasena', element: <ForgotPasswordPage /> },
       { path: 'nueva-contrasena', element: <SetPasswordPage /> },
       { path: 'mi-cuenta', element: <AccountPage /> },
+      { path: 'registrar/precipitacion', element: <RecordPrecipitationPage /> },
+      { path: 'registrar/temperatura', element: <RecordTemperaturePage /> },
+      { path: 'registrar/observacion', element: <ReportObservationPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
