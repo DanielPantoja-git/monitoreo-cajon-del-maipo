@@ -27,10 +27,26 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Shell de la app disponible offline. Las respuestas de Supabase y las
-        // teselas de OpenStreetMap NO se cachean aquí (ver docs/OFFLINE.md).
+        // Shell de la app disponible offline. Las respuestas de Supabase NO se
+        // cachean en el Service Worker: los datos offline viven en IndexedDB.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // Solo las rutas de la app reciben el shell; URLs con extensión
+        // (archivos .html/.pdf/.csv inexistentes, etc.) van a la red.
+        navigateFallbackDenylist: [/\/[^/?]+\.[a-z0-9]+(\?.*)?$/i],
+        // Teselas del mapa ya vistas: caché moderada (sin descarga masiva,
+        // respetando la política de uso de OpenStreetMap).
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'osm-tiles',
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 86_400 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
       devOptions: { enabled: false },
     }),

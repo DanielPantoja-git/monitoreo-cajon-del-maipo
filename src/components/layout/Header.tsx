@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { COMMUNE_NAME } from '@/constants/app';
 import { useSession } from '@/services/auth/SessionContext';
 import { ConnectionStatus } from '@/components/sync/ConnectionStatus';
+import { SyncIndicator } from '@/components/sync/SyncIndicator';
 
 export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { isAuthenticated, profile, session } = useSession();
@@ -27,6 +28,7 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
         </p>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <SyncIndicator />
           <ConnectionStatus />
           <Link
             to={isAuthenticated ? '/mi-cuenta' : '/ingresar'}

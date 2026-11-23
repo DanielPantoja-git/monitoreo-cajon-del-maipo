@@ -8,7 +8,10 @@ import { RequireRole } from '@/components/auth/RequireRole';
 import { ConfirmSummary } from '@/components/forms/ConfirmSummary';
 import { FormSection } from '@/components/forms/FormSection';
 import { OfflineSubmitNotice } from '@/components/forms/OfflineSubmitNotice';
-import { SubmitSuccess } from '@/components/forms/SubmitSuccess';
+import { SaveOutcome } from '@/components/forms/SubmitSuccess';
+import type { QueueItem } from '@/pwa/offline-storage/queue';
+import { useSession } from '@/services/auth/SessionContext';
+import { saveRecord } from '@/services/offline/saveRecord';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -28,7 +31,6 @@ import {
   temperatureWarnings,
   type TemperatureFormValues,
 } from '@/services/measurements/temperatureForm';
-import { submitMeasurement, type SubmitResult } from '@/services/measurements/submitService';
 import { utcToChileInput } from '@/utils/datetime';
 import { formatDecimalCL, parseDecimalCL } from '@/utils/number';
 
@@ -42,13 +44,14 @@ const defaults = (stationId: string): TemperatureFormValues => ({
 });
 
 function TemperatureForm() {
+  const { session } = useSession();
   const { stations, isLoading, isError } = useAssignedStations();
   const [params] = useSearchParams();
   const online = useOnlineStatus();
   const settings = useValidationSettings();
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [result, setResult] = useState<QueueItem | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [externalId, setExternalId] = useState(() => crypto.randomUUID());
 
@@ -67,13 +70,22 @@ function TemperatureForm() {
   }, [stations, params, v.stationId, setValue]);
 
   const mutation = useMutation({
-    mutationFn: (values: TemperatureFormValues) => submitMeasurement(buildTemperatureRow(values, { externalId, now: new Date() })),
+    mutationFn: (values: TemperatureFormValues) =>
+      saveRecord({
+        id: externalId,
+        kind: 'measurement',
+        ownerId: session!.user.id,
+        stationId: values.stationId,
+        row: buildTemperatureRow(values, { externalId, now: new Date() }),
+        photo: null,
+        summary: `Temperatura · ${stations.find((s) => s.id === values.stationId)?.sector ?? ''} · ${values.value} °C · ${values.measuredAt.replace('T', ' ')}`,
+      }),
     onSuccess: (r) => {
       setResult(r);
       setConfirming(false);
       void qc.invalidateQueries({ queryKey: ['my-measurements'] });
     },
-    onError: (e: { message?: string }) => setSubmitError(e.message ?? 'No fue posible guardar.'),
+    onError: () => setSubmitError('No fue posible guardar en el teléfono. Intente nuevamente.'),
   });
 
   if (isLoading) return <Loading />;
@@ -83,10 +95,10 @@ function TemperatureForm() {
 
   if (result)
     return (
-      <SubmitSuccess
-        title={result.alreadySaved ? 'Este registro ya estaba guardado' : 'Temperatura guardada'}
+      <SaveOutcome
+        item={result}
+        sentTitle="Temperatura guardada y enviada"
         detail={`${station?.sector ?? ''} · ${formatDecimalCL(parseDecimalCL(v.value) ?? 0)} °C`}
-        note={result.validationStatus === 'flagged' ? `Quedó marcada para revisión: ${result.systemNote ?? ''}` : null}
         onAnother={() => {
           setResult(null);
           setExternalId(crypto.randomUUID());
@@ -126,7 +138,7 @@ function TemperatureForm() {
         <TextField label="Tipo de termómetro (opcional)" placeholder="Ej.: digital, de mercurio, máxima y mínima" {...register('instrumentType')} />
         <TextareaField label="Observaciones (opcional)" maxLength={2000} {...register('notes')} />
       </FormSection>
-      <Button type="submit" disabled={!online || mutation.isPending} className="min-h-14 text-base"><Save /> Revisar y guardar</Button>
+      <Button type="submit" disabled={mutation.isPending} className="min-h-14 text-base"><Save /> Revisar y guardar</Button>
       <ConfirmSummary
         open={confirming}
         title="Confirmar temperatura"

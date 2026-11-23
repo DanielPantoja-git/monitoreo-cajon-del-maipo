@@ -1,5 +1,8 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { idbPersister, PERSISTED_QUERY_ROOTS } from '@/pwa/offline-storage/queryPersister';
+import { PendingRecordsPage } from '@/pages/sync/PendingRecordsPage';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { SessionProvider } from '@/services/auth/SessionContext';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
@@ -24,9 +27,16 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 2,
+      // Debe ser >= maxAge de la persistencia para conservar datos offline.
+      gcTime: 7 * 86_400_000,
       // Sin conexión, mostrar lo último cargado en lugar de un error.
       networkMode: 'offlineFirst',
       refetchOnWindowFocus: false,
+    },
+    mutations: {
+      // Guardar es LOCAL (IndexedDB): debe funcionar sin señal. Con el valor por
+      // defecto ('online') React Query pausaría el guardado al no haber conexión.
+      networkMode: 'always',
     },
   },
 });
@@ -51,6 +61,7 @@ const router = createBrowserRouter([
       { path: 'registrar/precipitacion', element: <RecordPrecipitationPage /> },
       { path: 'registrar/temperatura', element: <RecordTemperaturePage /> },
       { path: 'registrar/observacion', element: <ReportObservationPage /> },
+      { path: 'pendientes', element: <PendingRecordsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -58,10 +69,20 @@ const router = createBrowserRouter([
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister: idbPersister,
+        maxAge: 7 * 86_400_000,
+        buster: 'v1',
+        dehydrateOptions: {
+          shouldDehydrateQuery: (q) => q.state.status === 'success' && PERSISTED_QUERY_ROOTS.has(String(q.queryKey[0])),
+        },
+      }}
+    >
       <SessionProvider>
         <RouterProvider router={router} />
       </SessionProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

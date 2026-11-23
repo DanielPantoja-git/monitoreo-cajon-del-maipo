@@ -6,11 +6,12 @@ Aplicación web (PWA) para registrar y consultar precipitaciones, temperaturas y
 
 ## Estado
 
-**Fases 1 a 5 completadas.**
+**Fases 1 a 6 completadas.**
 - Aplicación ejecutable localmente.
 - Base de datos en Supabase con seguridad por filas y por columna, y datos simulados.
 - Inicio de sesión, invitaciones y administración de cuentas.
 - Formularios reales de precipitación, temperatura y observaciones, con fotos sin GPS.
+- Funciona sin internet: los registros se guardan en el teléfono y se envían solos al volver la señal.
 - Panel, gráficos, historial y mapa leen los datos reales de Supabase. Los datos simulados están en la base, siempre etiquetados, y nunca se mezclan con los reales en gráficos ni acumulados.
 
 Ver [ARCHITECTURE.md](ARCHITECTURE.md) y [docs/DATABASE.md](docs/DATABASE.md).
@@ -41,6 +42,7 @@ Copiar `.env.example` a `.env.local` con la URL y la clave **publicable** de Sup
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — diagnóstico, arquitectura, modelo de datos y plan por fases
 - [docs/DATABASE.md](docs/DATABASE.md) — tablas, reglas, permisos por rol, RPC y pruebas SQL
+- [docs/OFFLINE.md](docs/OFFLINE.md) — funcionamiento sin conexión, estados de sincronización y pruebas
 - [docs/PRECIPITATION_PROTOCOL.md](docs/PRECIPITATION_PROTOCOL.md) — criterios de registro para observadores
 - [supabase/tests/README.md](supabase/tests/README.md) — cómo ejecutar las pruebas SQL y de extremo a extremo
 - [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — invitaciones, sesión, revocación y **pasos pendientes en el panel de Supabase**

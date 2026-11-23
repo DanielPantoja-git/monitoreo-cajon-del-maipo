@@ -10,7 +10,10 @@ import { FormSection } from '@/components/forms/FormSection';
 import { OfflineSubmitNotice } from '@/components/forms/OfflineSubmitNotice';
 import { PhotoPicker } from '@/components/forms/PhotoPicker';
 import { STATUS_OPTIONS, StatusPicker } from '@/components/forms/StatusPicker';
-import { SubmitSuccess } from '@/components/forms/SubmitSuccess';
+import { SaveOutcome } from '@/components/forms/SubmitSuccess';
+import { localUnsyncedPrecipitation } from '@/pwa/offline-storage/localReadings';
+import type { QueueItem } from '@/pwa/offline-storage/queue';
+import { saveRecord } from '@/services/offline/saveRecord';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -29,14 +32,8 @@ import {
   precipitationWarnings,
   type PrecipitationFormValues,
 } from '@/services/measurements/precipitationForm';
-import {
-  findOverlappingReadings,
-  getLastPrecipitationEnd,
-  submitMeasurement,
-  type SubmitResult,
-} from '@/services/measurements/submitService';
+import { findOverlappingReadings, getLastPrecipitationEnd } from '@/services/measurements/submitService';
 import { useSession } from '@/services/auth/SessionContext';
-import { uploadSanitizedPhoto } from '@/services/storage/photoService';
 import { chileInputToUtc, formatChile, formatInterval, utcToChileInput } from '@/utils/datetime';
 import { formatDecimalCL, parseDecimalCL } from '@/utils/number';
 
@@ -73,7 +70,7 @@ function PrecipitationForm() {
   const [confirming, setConfirming] = useState(false);
   const [overlapWarning, setOverlapWarning] = useState<string | null>(null);
   const [lastEnd, setLastEnd] = useState<string | null>(null);
-  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [result, setResult] = useState<QueueItem | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Un identificador por intento de registro: los reintentos no duplican.
   const [externalId, setExternalId] = useState(() => crypto.randomUUID());
@@ -102,28 +99,41 @@ function PrecipitationForm() {
   useEffect(() => {
     if (!v.stationId) return;
     let alive = true;
-    getLastPrecipitationEnd(v.stationId).then((end) => {
+    Promise.all([
+      getLastPrecipitationEnd(v.stationId).catch(() => null),
+      session ? localUnsyncedPrecipitation(session.user.id, v.stationId) : Promise.resolve([]),
+    ]).then(([serverEnd, local]) => {
       if (!alive) return;
+      // Fin más reciente entre el servidor y lo guardado en el teléfono sin enviar.
+      const end = [serverEnd, ...local.map((l) => l.periodEnd)].filter(Boolean).sort().at(-1) ?? null;
       setLastEnd(end);
       const recent = end && Date.now() - new Date(end).getTime() < 10 * 86_400_000;
       if (recent && !getFieldState('periodStart').isDirty) setValue('periodStart', utcToChileInput(end));
-    }).catch(() => setLastEnd(null));
+    });
     return () => {
       alive = false;
     };
-  }, [v.stationId, getFieldState, setValue]);
+  }, [v.stationId, getFieldState, setValue, session]);
 
   const mutation = useMutation({
     mutationFn: async (values: PrecipitationFormValues) => {
-      const photoPath = photo ? await uploadSanitizedPhoto(photo, session!.user.id, externalId) : null;
-      return submitMeasurement(buildPrecipitationRow(values, { externalId, now: new Date(), photoPath }));
+      const st = stations.find((s) => s.id === values.stationId);
+      return saveRecord({
+        id: externalId,
+        kind: 'measurement',
+        ownerId: session!.user.id,
+        stationId: values.stationId,
+        row: buildPrecipitationRow(values, { externalId, now: new Date() }),
+        photo,
+        summary: `Lluvia · ${st?.sector ?? ''} · ${values.periodStart.replace('T', ' ')} → ${values.periodEnd.replace('T', ' ')}`,
+      });
     },
     onSuccess: (r) => {
       setResult(r);
       setConfirming(false);
       void qc.invalidateQueries({ queryKey: ['my-measurements'] });
     },
-    onError: (e: { message?: string }) => setSubmitError(e.message ?? 'No fue posible guardar. Intente nuevamente.'),
+    onError: () => setSubmitError('No fue posible guardar en el teléfono. Revise el espacio disponible e intente nuevamente.'),
   });
 
   if (isLoading) return <Loading />;
@@ -139,10 +149,10 @@ function PrecipitationForm() {
 
   if (result)
     return (
-      <SubmitSuccess
-        title={result.alreadySaved ? 'Este registro ya estaba guardado' : 'Medición guardada'}
+      <SaveOutcome
+        item={result}
+        sentTitle="Medición guardada y enviada"
         detail={`${station?.sector ?? ''} · ${formatInterval(chileInputToUtc(v.periodStart)!.toISOString(), chileInputToUtc(v.periodEnd)!.toISOString())}`}
-        note={result.validationStatus === 'flagged' ? `Quedó marcada para revisión: ${result.systemNote ?? 'la administración la revisará.'}` : null}
         onAnother={() => {
           setResult(null);
           setPhoto(null);
@@ -166,7 +176,13 @@ function PrecipitationForm() {
     setOverlapWarning(null);
     const s = chileInputToUtc(values.periodStart)!.toISOString();
     const e = chileInputToUtc(values.periodEnd)!.toISOString();
-    const overlaps = await findOverlappingReadings(values.stationId, s, e);
+    const local = (await localUnsyncedPrecipitation(session!.user.id, values.stationId)).filter(
+      (l) => l.periodStart < e && l.periodEnd > s,
+    );
+    const overlaps = [
+      ...(await findOverlappingReadings(values.stationId, s, e)),
+      ...local.map((l) => ({ period_start: l.periodStart, period_end: l.periodEnd })),
+    ];
     if (overlaps.length)
       setOverlapWarning(
         `Ya existe ${overlaps.length === 1 ? 'una lectura' : `${overlaps.length} lecturas`} que cubre parte de este período (${overlaps
@@ -291,7 +307,7 @@ function PrecipitationForm() {
         <PhotoPicker value={photo} onChange={setPhoto} />
       </FormSection>
 
-      <Button type="submit" disabled={!online || mutation.isPending} className="min-h-14 text-base">
+      <Button type="submit" disabled={mutation.isPending} className="min-h-14 text-base">
         <Save /> Revisar y guardar
       </Button>
 

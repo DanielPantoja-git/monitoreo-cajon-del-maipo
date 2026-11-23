@@ -15,6 +15,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError, Loading } from '@/components/ui/loading';
 import { DEVICE_STALE_HOURS } from '@/constants/app';
 import { usePublicData } from '@/hooks/usePublicData';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { Alert } from '@/components/ui/alert';
 import { applyFilters, DEFAULT_FILTERS, defaultSourceFor, withoutSimulatedIfReal, type MeasurementFilters } from '@/services/measurements/repository';
 import type { Measurement } from '@/types/domain';
 import { describeDelay, formatChile, formatInterval, hoursBetween } from '@/utils/datetime';
@@ -25,6 +27,7 @@ const latest = (list: Measurement[]) =>
 export function DashboardPage() {
   const [filters, setFilters] = useState<MeasurementFilters>(DEFAULT_FILTERS);
   const { data, isLoading, isError } = usePublicData(filters.days);
+  const online = useOnlineStatus();
   const [sourceInitialized, setSourceInitialized] = useState(false);
 
   // Si existen datos reales, por defecto se ocultan los simulados.
@@ -71,6 +74,11 @@ export function DashboardPage() {
   return (
     <>
       <WelcomeHero />
+      {!online && data && (
+        <Alert tone="warn">
+          Sin conexión: se muestran los datos descargados el {formatChile(data.fetchedAt, "dd/MM/yyyy 'a las' HH:mm")}. Se actualizarán al recuperar la señal.
+        </Alert>
+      )}
       <SimulatedNotice hasSimulated={data.hasSimulated} hasReal={data.hasReal} source={filters.source} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">

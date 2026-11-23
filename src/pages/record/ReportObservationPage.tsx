@@ -8,7 +8,9 @@ import { ConfirmSummary } from '@/components/forms/ConfirmSummary';
 import { FormSection } from '@/components/forms/FormSection';
 import { OfflineSubmitNotice } from '@/components/forms/OfflineSubmitNotice';
 import { PhotoPicker } from '@/components/forms/PhotoPicker';
-import { SubmitSuccess } from '@/components/forms/SubmitSuccess';
+import { SaveOutcome } from '@/components/forms/SubmitSuccess';
+import type { QueueItem } from '@/pwa/offline-storage/queue';
+import { saveRecord } from '@/services/offline/saveRecord';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -27,8 +29,6 @@ import {
   OBSERVATION_CATEGORIES,
   type ObservationFormValues,
 } from '@/services/observations/observationForm';
-import { submitObservation } from '@/services/observations/submitService';
-import { uploadSanitizedPhoto } from '@/services/storage/photoService';
 import type { ObservationCategory } from '@/types/domain';
 import { utcToChileInput } from '@/utils/datetime';
 
@@ -49,7 +49,7 @@ function ObservationForm() {
   const qc = useQueryClient();
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [done, setDone] = useState<{ alreadySaved: boolean } | null>(null);
+  const [done, setDone] = useState<QueueItem | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [externalId, setExternalId] = useState(() => crypto.randomUUID());
 
@@ -61,24 +61,31 @@ function ObservationForm() {
   const station = stations.find((s) => s.id === v.stationId);
 
   const mutation = useMutation({
-    mutationFn: async (values: ObservationFormValues) => {
-      const photoPath = photo ? await uploadSanitizedPhoto(photo, session!.user.id, externalId) : null;
-      return submitObservation(buildObservationRow(values, { externalId, now: new Date(), photoPath }));
-    },
+    mutationFn: (values: ObservationFormValues) =>
+      saveRecord({
+        id: externalId,
+        kind: 'observation',
+        ownerId: session!.user.id,
+        stationId: values.stationId || null,
+        row: buildObservationRow(values, { externalId, now: new Date() }),
+        photo,
+        summary: `Observación · ${values.category ? OBSERVATION_CATEGORY_LABELS[values.category as ObservationCategory] : ''} · ${values.observedAt.replace('T', ' ')}`,
+      }),
     onSuccess: (r) => {
-      setDone({ alreadySaved: r.alreadySaved });
+      setDone(r);
       setConfirming(false);
       void qc.invalidateQueries({ queryKey: ['my-observations'] });
     },
-    onError: (e: { message?: string }) => setSubmitError(e.message ?? 'No fue posible enviar.'),
+    onError: () => setSubmitError('No fue posible guardar en el teléfono. Intente nuevamente.'),
   });
 
   if (isLoading) return <Loading />;
   if (done)
     return (
-      <SubmitSuccess
-        title={done.alreadySaved ? 'Este reporte ya estaba enviado' : 'Reporte enviado'}
-        detail="Quedó PENDIENTE DE REVISIÓN. La administración lo revisará antes de publicarlo."
+      <SaveOutcome
+        item={done}
+        sentTitle="Reporte enviado"
+        detail="Quedó PENDIENTE DE REVISIÓN: la administración lo revisará antes de publicarlo"
         onAnother={() => {
           setDone(null);
           setPhoto(null);
@@ -116,7 +123,7 @@ function ObservationForm() {
       <FormSection step={3} title="Fotografía">
         <PhotoPicker value={photo} onChange={setPhoto} />
       </FormSection>
-      <Button type="submit" disabled={!online || mutation.isPending} className="min-h-14 text-base"><Send /> Revisar y enviar</Button>
+      <Button type="submit" disabled={mutation.isPending} className="min-h-14 text-base"><Send /> Revisar y enviar</Button>
       <ConfirmSummary
         open={confirming}
         title="Confirmar reporte"

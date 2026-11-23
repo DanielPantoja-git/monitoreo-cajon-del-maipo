@@ -1,4 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
+import { USER_QUERY_ROOTS } from '@/pwa/offline-storage/queryPersister';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '@/services/supabase/client';
 import type { UserRole } from '@/types/domain';
@@ -32,6 +34,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<CachedProfile | null>(null);
   const [profileFromCache, setProfileFromCache] = useState(false);
+  const queryClient = useQueryClient();
 
   const uid = session?.user.id ?? null;
 
@@ -76,13 +79,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (event === 'SIGNED_OUT' && prev) clearCachedProfile(prev.user.id);
         return next;
       });
-      if (event === 'SIGNED_OUT') setProfile(null);
+      if (event === 'SIGNED_OUT') {
+        setProfile(null);
+        // Datos personales (estaciones con ubicación exacta, registros) fuera del dispositivo.
+        // La COLA de registros pendientes NO se borra: se envía al volver a ingresar.
+        USER_QUERY_ROOTS.forEach((k) => queryClient.removeQueries({ queryKey: [k] }));
+      }
     });
     return () => {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     // Fuera del callback de onAuthStateChange para evitar bloqueos del cliente.
