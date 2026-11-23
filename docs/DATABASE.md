@@ -17,6 +17,11 @@ Ref: `pwcbzbckltmsmrjfizsb` · URL: `https://pwcbzbckltmsmrjfizsb.supabase.co`
 | `20261123130400_seed_simulated.sql` | 4 estaciones `SIM-*`, nodo `SIM-001`, 30 días de lecturas y observaciones simuladas |
 | `20261123130500_consolidate_select_policies.sql` | Una política SELECT por rol (rendimiento) |
 | `20261123130600_fix_trigger_bugs.sql` | Correcciones detectadas por la batería de pruebas |
+| `20261123140000_admin_users.sql` | RPC `admin_list_users` (correo y estaciones de cada cuenta, solo admin) |
+| `20261123150000_photos_storage.sql` | Bucket privado `photos-original` (cada persona solo en su carpeta) y regla: un registro solo referencia fotos de su autor |
+| `20261123160000_measured_at_index.sql` | Índices por fecha para las consultas públicas |
+| `20261123170000_admin_phase8.sql` | Bitácora de estaciones con campos modificados (antes → después), `get_my_stations` con todos los campos y bucket público `photos-public` |
+| `20261123170100_moderation_photo_clear.sql` | La moderación puede retirar la foto pública |
 
 ## Tablas
 
@@ -81,13 +86,21 @@ Ref: `pwcbzbckltmsmrjfizsb` · URL: `https://pwcbzbckltmsmrjfizsb.supabase.co`
 | `get_my_stations()` | Observador activo / admin | Estaciones asignadas (o todas, si es admin) con la ubicación exacta |
 | `admin_correct_measurement(id, cambios jsonb, motivo)` | Admin | Corrección versionada |
 | `admin_set_measurement_validation(id, estado, motivo)` | Admin | Validar, rechazar o marcar |
-| `admin_moderate_observation(id, estado, motivo, foto_publica?)` | Admin | Moderación y publicación |
+| `admin_moderate_observation(id, estado, motivo, foto_publica?)` | Admin (vía Edge Function `moderate-observation`) | Moderación y publicación. `''` retira la foto pública |
+| `admin_list_users()` | Admin | Cuentas con correo, estado, último ingreso y estaciones |
 | `admin_set_account_status(usuario, estado, motivo)` | Admin | Desactivar (revoca sesiones) o reactivar |
 | `admin_set_role(usuario, rol, motivo)` | Admin | Cambiar el rol, protegiendo al último admin |
 | `admin_revoke_sessions(usuario, motivo)` | Admin | Cerrar sesiones (por ejemplo, ante un teléfono perdido) |
 | `admin_purge_simulated_data()` | Admin | Borra solo lo simulado. Se niega si hay datos reales en estaciones simuladas |
 
 El advisor de Supabase advierte que estas funciones son `SECURITY DEFINER` ejecutables por `authenticated`. **Es intencional:** cada una verifica `private.is_admin()` o la asignación correspondiente antes de actuar, y lo confirman las pruebas C2 y S1.
+
+## Fotografías
+
+| Bucket | Acceso | Contenido |
+|---|---|---|
+| `photos-original` | Privado: cada persona sube solo a `<uid>/…`. Leen la persona y la administración. Sin modificación ni borrado | Fotos saneadas en el navegador (sin EXIF/GPS) |
+| `photos-public` | Lectura pública. **Escribe solo la Edge Function** `moderate-observation` | Copias de fotos **aprobadas**, verificadas de nuevo en el servidor. Si una foto conserva metadatos, no se publica |
 
 ## Pruebas
 

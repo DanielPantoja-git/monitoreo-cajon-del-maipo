@@ -747,13 +747,16 @@ export type Database = {
           calibration_method: string
           description: string
           elevation_m: number
+          elevation_verified: boolean
           exposure_notes: string
           gauge_capacity_mm: number
           gauge_type: string
           id: string
+          installation_date: string
           installation_notes: string
           is_active: boolean
           is_calibrated: boolean
+          is_public: boolean
           is_simulated: boolean
           latitude_private: number
           latitude_public: number
@@ -763,6 +766,7 @@ export type Database = {
           sector: string
           station_code: string
           status: Database["public"]["Enums"]["station_status"]
+          updated_at: string
         }[]
       }
     }

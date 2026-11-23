@@ -99,6 +99,8 @@ export interface Observation {
   moderationStatus: ModerationStatus;
   source: MeasurementSource;
   hasPhoto: boolean;
+  /** Ruta en el bucket público (solo fotos aprobadas y verificadas sin metadatos). */
+  publicPhotoPath: string | null;
 }
 
 export interface DeviceSummary {

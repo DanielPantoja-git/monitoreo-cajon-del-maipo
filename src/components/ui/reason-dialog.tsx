@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button } from './button';
 import { Alert } from './alert';
 
@@ -14,6 +14,7 @@ export function ReasonDialog({
   destructive = false,
   onConfirm,
   onClose,
+  children,
 }: {
   open: boolean;
   title: string;
@@ -22,6 +23,8 @@ export function ReasonDialog({
   destructive?: boolean;
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
+  /** Opciones adicionales (p. ej., publicar la foto). */
+  children?: ReactNode;
 }) {
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -70,6 +73,7 @@ export function ReasonDialog({
           {title}
         </h2>
         <p className="mt-1 text-sm text-muted">{description}</p>
+        {children && <div className="mt-4">{children}</div>}
         <label htmlFor={`${id}-r`} className="mt-4 block text-sm font-semibold">
           Motivo (quedará registrado en la bitácora)
         </label>

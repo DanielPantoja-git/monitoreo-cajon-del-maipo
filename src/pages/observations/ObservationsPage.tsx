@@ -12,6 +12,7 @@ import { OBSERVATION_CATEGORY_LABELS } from '@/constants/labels';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useSession } from '@/services/auth/SessionContext';
 import { formatChile } from '@/utils/datetime';
+import { publicPhotoUrl } from '@/services/admin/moderationService';
 
 export function ObservationsPage() {
   const { data, isLoading, isError } = usePublicData(90);
@@ -64,6 +65,14 @@ export function ObservationsPage() {
                   )}
                 </div>
                 <h2 className="font-bold">{OBSERVATION_CATEGORY_LABELS[o.category]}</h2>
+                {o.publicPhotoPath && (
+                  <img
+                    src={publicPhotoUrl(o.publicPhotoPath)}
+                    alt={`Fotografía: ${OBSERVATION_CATEGORY_LABELS[o.category]}`}
+                    loading="lazy"
+                    className="max-h-56 w-full rounded-lg object-cover"
+                  />
+                )}
                 <p className="text-sm">{o.description}</p>
                 <p className="mt-auto text-xs text-muted">
                   {o.sector} · Observado el {formatChile(o.observedAt, "dd/MM/yyyy 'a las' HH:mm")}

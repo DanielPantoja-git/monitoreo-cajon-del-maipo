@@ -75,6 +75,7 @@ export const mapObservation = (r: ObservationRow, stationSector: Map<string, str
   moderationStatus: r.moderation_status,
   source: r.source,
   hasPhoto: Boolean(r.public_photo_path),
+  publicPhotoPath: r.public_photo_path,
 });
 
 export const mapDevice = (r: DeviceRow): DeviceSummary => ({

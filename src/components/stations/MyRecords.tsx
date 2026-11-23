@@ -65,6 +65,9 @@ export function MyRecords({ stationName }: { stationName: (id: string) => string
                     <span className="font-normal text-muted">· {r.sector}</span>
                   </p>
                   <p className="text-xs text-muted">{formatChile(r.observed_at)} · {r.description.slice(0, 80)}{r.description.length > 80 ? '…' : ''}</p>
+                  {r.moderation_note && r.moderation_status !== 'pending_review' && (
+                    <p className="mt-1 text-xs text-warn-700">Mensaje de la administración: {r.moderation_note}</p>
+                  )}
                 </div>
                 <ModerationBadge status={r.moderation_status} />
               </li>

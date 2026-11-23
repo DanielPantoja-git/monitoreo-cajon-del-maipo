@@ -54,6 +54,7 @@ const router = createBrowserRouter([
       { path: 'mis-estaciones', element: <MyStationsPage /> },
       { path: 'dispositivos', element: <DevicesPage /> },
       { path: 'administracion', element: <AdminPage /> },
+      { path: 'administracion/:seccion', element: <AdminPage /> },
       { path: 'ingresar', element: <LoginPage /> },
       { path: 'recuperar-contrasena', element: <ForgotPasswordPage /> },
       { path: 'nueva-contrasena', element: <SetPasswordPage /> },
