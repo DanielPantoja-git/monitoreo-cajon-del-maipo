@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+/* Paleta (PROMPT §21): azul oscuro navegación, azul lluvia, naranja temperatura,
+   verde operativo, gris claro superficies, blanco tarjetas. */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-navy-950: #0a1c33;
+  --color-navy-900: #102a4c;
+  --color-navy-800: #173a66;
+  --color-navy-700: #21508a;
+
+  --color-rain-50: #eef5fe;
+  --color-rain-100: #d9e8fc;
+  --color-rain-500: #2b7de9;
+  --color-rain-600: #1f66c9;
+  --color-rain-700: #1a52a0;
+
+  --color-temp-50: #fff4e8;
+  --color-temp-100: #ffe3c4;
+  --color-temp-500: #f08a24;
+  --color-temp-600: #d46f0c;
+
+  --color-ok-50: #ecfaf1;
+  --color-ok-500: #1f9d55;
+  --color-ok-600: #16803f;
+
+  --color-sim-50: #fdf2fb;
+  --color-sim-100: #f8d9f1;
+  --color-sim-700: #9b2c86;
+
+  --color-warn-50: #fff8e6;
+  --color-warn-100: #fdecbd;
+  --color-warn-700: #8a5a00;
+
+  --color-surface: #f1f4f8;
+  --color-ink: #13223a;
+  --color-muted: #5b6b82;
+  --color-line: #dfe5ee;
+}
+
+html {
+  /* Texto base más grande: público de todas las edades (PROMPT §21). */
+  font-size: 17px;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-rain-500);
+  outline-offset: 2px;
+}
+
+.leaflet-container {
+  font: inherit;
+  border-radius: 0.75rem;
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
