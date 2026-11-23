@@ -7,11 +7,13 @@ export function FiltersBar({
   onChange,
   stations,
   show = { days: true, station: true, variable: true, source: true },
+  dayOptions = [7, 14, 30],
 }: {
   value: MeasurementFilters;
   onChange: (v: MeasurementFilters) => void;
   stations: readonly Station[];
   show?: Partial<Record<'days' | 'station' | 'variable' | 'source', boolean>>;
+  dayOptions?: number[];
 }) {
   const set = <K extends keyof MeasurementFilters>(k: K, v: MeasurementFilters[K]) =>
     onChange({ ...value, [k]: v });
@@ -20,9 +22,11 @@ export function FiltersBar({
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Filtros">
       {show.days && (
         <Select label="Período" value={value.days} onChange={(e) => set('days', Number(e.target.value))}>
-          <option value={7}>Últimos 7 días</option>
-          <option value={14}>Últimos 14 días</option>
-          <option value={30}>Últimos 30 días</option>
+          {dayOptions.map((d) => (
+            <option key={d} value={d}>
+              {d === 365 ? 'Último año' : `Últimos ${d} días`}
+            </option>
+          ))}
         </Select>
       )}
       {show.station && (
@@ -52,7 +56,8 @@ export function FiltersBar({
           value={value.source}
           onChange={(e) => set('source', e.target.value as MeasurementFilters['source'])}
         >
-          <option value="all">Todos</option>
+          <option value="real">Solo datos reales</option>
+          <option value="all">Todos (incluye simulados)</option>
           <option value="community">Comunidad</option>
           <option value="automatic">Automático</option>
           <option value="simulated">Simulado</option>

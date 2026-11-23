@@ -1,7 +1,7 @@
 import { Camera, LogIn, MessageSquareText, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
 import { ModerationBadge } from '@/components/dashboard/ModerationBadge';
 import { SourceBadge } from '@/components/dashboard/RecordBadges';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { useSession } from '@/services/auth/SessionContext';
 import { formatChile } from '@/utils/datetime';
 
 export function ObservationsPage() {
-  const { data, isLoading, isError } = usePublicData();
+  const { data, isLoading, isError } = usePublicData(90);
   const { role } = useSession();
 
   if (isLoading) return <Loading />;
@@ -43,7 +43,7 @@ export function ObservationsPage() {
           )
         }
       />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={data.hasSimulated} hasReal={data.hasReal} source="all" />
 
       {list.length === 0 ? (
         <Card>

@@ -1,0 +1,25 @@
+import { supabase } from '@/services/supabase/client';
+import { applyFilters, DEFAULT_FILTERS, defaultSourceFor, fetchPublicDataset, withoutSimulatedIfReal } from '@/services/measurements/repository';
+import { buildPrecipitationRow } from '@/services/measurements/precipitationForm';
+import { submitMeasurement } from '@/services/measurements/submitService';
+import { summarizePrecipitation } from '@/utils/precipitation';
+import { utcToChileInput } from '@/utils/datetime';
+const R: string[] = []; const ck = (n: string, ok: boolean, d: unknown = '') => R.push(`${ok ? 'PASS' : 'FAIL'} ${n}${ok ? '' : ' → ' + JSON.stringify(d)}`);
+const before = await fetchPublicDataset(7);
+const sim01 = before.stations.find((s) => s.code === 'SIM-01')!;
+await supabase!.auth.signInWithPassword({ email: 'e2e-f4@example.invalid', password: 'E2e-Prueba-2026' });
+const now = Date.now(); const day = (d: number) => utcToChileInput(new Date(now - d * 86_400_000));
+await submitMeasurement(buildPrecipitationRow({ stationId: sim01.id, periodStart: day(3), periodEnd: day(2), readingAt: day(2), status: 'quantified', value: '7,5', confirmedChecked: false, precipitationForm: 'rain', snowMelted: false, snowMeltMethod: '', estimatedMin: '', notes: '' }, { externalId: crypto.randomUUID(), now: new Date() }));
+await supabase!.auth.signOut();               // de nuevo como VISITANTE
+const d = await fetchPublicDataset(7);
+ck('Visitante ve el dato real recién recibido (pendiente de revisión, con su estado)', d.measurements.some((m) => m.source === 'community' && m.value === 7.5 && m.validationStatus === 'pending_review'));
+ck('El conjunto declara reales y simulados', d.hasReal && d.hasSimulated, { hasReal: d.hasReal, hasSimulated: d.hasSimulated });
+ck('Por defecto se filtran solo datos reales', defaultSourceFor(d) === 'real');
+const realOnly = applyFilters(d.measurements, { ...DEFAULT_FILTERS, days: 7, source: defaultSourceFor(d) });
+ck('Con el filtro por defecto no aparece ningún simulado', realOnly.length > 0 && realOnly.every((m) => m.source !== 'simulated'), realOnly.length);
+const stationPrecip = withoutSimulatedIfReal(d.measurements.filter((m) => m.variableType === 'precipitation' && m.stationId === sim01.id));
+const s = summarizePrecipitation(stationPrecip.items, sim01.id, new Date(now - 7 * 86_400_000), new Date(now));
+ck('El acumulado de la estación usa solo el dato real (7,5 mm), sin sumar simulados', s.totalMm === 7.5 && stationPrecip.droppedSimulated > 0, { total: s.totalMm, dropped: stationPrecip.droppedSimulated });
+ck('Sin mezclar, el real NO se marca como superpuesto con los simulados', s.overlappingCount === 0, s.overlappingCount);
+ck('El período queda "incompleto" (solo hay un día real de siete): no se presenta como exacto', s.isComplete === false);
+console.log(R.join('\n'));

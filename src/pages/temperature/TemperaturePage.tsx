@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Thermometer } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
+import { withoutSimulatedIfReal } from '@/services/measurements/repository';
 import { TemperatureChart } from '@/components/charts/TemperatureChart';
 import { MeasurementsTable } from '@/components/tables/MeasurementsTable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,16 +14,18 @@ import { useStationSelection } from '@/hooks/useStationSelection';
 import { formatDecimalCL } from '@/utils/number';
 
 export function TemperaturePage() {
-  const { data, isLoading, isError } = usePublicData();
-  const [stationId, setStationId] = useStationSelection(data?.stations);
   const [days, setDays] = useState(7);
+  const { data, isLoading, isError } = usePublicData(days);
+  const [stationId, setStationId] = useStationSelection(data?.stations);
 
   const readings = useMemo(() => {
     if (!data) return [];
     const from = Date.now() - days * 86_400_000;
-    return data.measurements.filter(
-      (m) => m.variableType === 'temperature' && m.stationId === stationId && new Date(m.measuredAt).getTime() >= from,
-    );
+    return withoutSimulatedIfReal(
+      data.measurements.filter(
+        (m) => m.variableType === 'temperature' && m.stationId === stationId && new Date(m.measuredAt).getTime() >= from,
+      ),
+    ).items;
   }, [data, stationId, days]);
 
   if (isLoading) return <Loading />;
@@ -35,7 +38,7 @@ export function TemperaturePage() {
   return (
     <>
       <PageHeader title="Temperatura" description="Temperatura del aire registrada por estación." />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={readings.some((m) => m.source === 'simulated')} hasReal={false} source="all" />
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 sm:grid-cols-2">
         <Select label="Estación" value={stationId} onChange={(e) => setStationId(e.target.value)}>

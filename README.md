@@ -6,12 +6,12 @@ Aplicación web (PWA) para registrar y consultar precipitaciones, temperaturas y
 
 ## Estado
 
-**Fases 1 a 4 completadas.**
+**Fases 1 a 5 completadas.**
 - Aplicación ejecutable localmente.
 - Base de datos en Supabase con seguridad por filas y por columna, y datos simulados.
 - Inicio de sesión, invitaciones y administración de cuentas.
 - Formularios reales de precipitación, temperatura y observaciones, con fotos sin GPS.
-- El frontend aún muestra datos simulados generados en el navegador; la conexión a Supabase se hace en la Fase 5. 
+- Panel, gráficos, historial y mapa leen los datos reales de Supabase. Los datos simulados están en la base, siempre etiquetados, y nunca se mezclan con los reales en gráficos ni acumulados.
 
 Ver [ARCHITECTURE.md](ARCHITECTURE.md) y [docs/DATABASE.md](docs/DATABASE.md).
 

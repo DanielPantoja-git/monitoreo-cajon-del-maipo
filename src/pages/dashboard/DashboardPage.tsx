@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock, CloudRain, Cpu, MessageSquareText, RadioTower, Thermometer } from 'lucide-react';
 import { WelcomeHero } from '@/components/dashboard/WelcomeHero';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { FiltersBar } from '@/components/dashboard/FiltersBar';
 import { formatMeasurementValue } from '@/components/dashboard/MeasurementValue';
@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError, Loading } from '@/components/ui/loading';
 import { DEVICE_STALE_HOURS } from '@/constants/app';
 import { usePublicData } from '@/hooks/usePublicData';
-import { applyFilters, DEFAULT_FILTERS, type MeasurementFilters } from '@/services/measurements/repository';
+import { applyFilters, DEFAULT_FILTERS, defaultSourceFor, withoutSimulatedIfReal, type MeasurementFilters } from '@/services/measurements/repository';
 import type { Measurement } from '@/types/domain';
 import { describeDelay, formatChile, formatInterval, hoursBetween } from '@/utils/datetime';
 
@@ -23,16 +23,27 @@ const latest = (list: Measurement[]) =>
   list.reduce<Measurement | null>((acc, m) => (!acc || m.measuredAt > acc.measuredAt ? m : acc), null);
 
 export function DashboardPage() {
-  const { data, isLoading, isError } = usePublicData();
   const [filters, setFilters] = useState<MeasurementFilters>(DEFAULT_FILTERS);
+  const { data, isLoading, isError } = usePublicData(filters.days);
+  const [sourceInitialized, setSourceInitialized] = useState(false);
+
+  // Si existen datos reales, por defecto se ocultan los simulados.
+  useEffect(() => {
+    if (data && !sourceInitialized) {
+      setFilters((f) => ({ ...f, source: defaultSourceFor(data) }));
+      setSourceInitialized(true);
+    }
+  }, [data, sourceInitialized]);
 
   const view = useMemo(() => {
     if (!data) return null;
     const filtered = applyFilters(data.measurements, filters);
+    // Gráficos y "últimos valores": nunca mezclar simulados con reales.
+    const { items: chartable, droppedSimulated } = withoutSimulatedIfReal(filtered);
     const chartStationId = filters.stationId === 'all' ? data.stations[0]?.id : filters.stationId;
     const chartStation = data.stations.find((s) => s.id === chartStationId);
-    const precip = filtered.filter((m) => m.variableType === 'precipitation');
-    const temp = filtered.filter((m) => m.variableType === 'temperature');
+    const precip = chartable.filter((m) => m.variableType === 'precipitation');
+    const temp = chartable.filter((m) => m.variableType === 'temperature');
     return {
       filtered,
       chartStation,
@@ -40,6 +51,7 @@ export function DashboardPage() {
       chartTemp: temp.filter((m) => m.stationId === chartStationId),
       lastPrecip: latest(precip),
       lastTemp: latest(temp),
+      droppedSimulated,
       recent: [...filtered].sort((a, b) => b.receivedAtServer.localeCompare(a.receivedAtServer)).slice(0, 6),
     };
   }, [data, filters]);
@@ -59,7 +71,7 @@ export function DashboardPage() {
   return (
     <>
       <WelcomeHero />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={data.hasSimulated} hasReal={data.hasReal} source={filters.source} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard
@@ -113,7 +125,8 @@ export function DashboardPage() {
         <FiltersBar value={filters} onChange={setFilters} stations={data.stations} />
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <Clock className="size-3.5" />
-          Información actualizada: {formatChile(data.fetchedAt, "dd/MM/yyyy 'a las' HH:mm")} (hora de Chile). Solo se muestran registros recibidos en el servidor.
+          Consultado: {formatChile(data.fetchedAt, "dd/MM/yyyy HH:mm")} · Última recepción en el servidor:{' '}
+          {data.lastReceivedAt ? formatChile(data.lastReceivedAt, "dd/MM/yyyy HH:mm") : 'sin registros'} (hora de Chile). Solo se muestran registros recibidos en el servidor.
         </p>
       </div>
 
@@ -134,6 +147,9 @@ export function DashboardPage() {
               )}
               {filters.stationId === 'all' && (
                 <p className="mt-2 text-xs text-muted">Los gráficos muestran una estación a la vez: las estaciones no se suman entre sí.</p>
+              )}
+              {view.droppedSimulated > 0 && (
+                <p className="mt-1 text-xs text-sim-700">Se excluyen {view.droppedSimulated} registros simulados para no mezclarlos con datos reales.</p>
               )}
             </CardContent>
           </Card>
@@ -170,8 +186,8 @@ export function DashboardPage() {
               <MeasurementsTable rows={view.recent} stations={data.stations} showInterval={false} />
             ) : (
               <EmptyState icon={CloudRain} title="No hay registros con estos filtros">
-                {filters.source === 'community' || filters.source === 'automatic'
-                  ? 'Aún no existen mediciones reales en la plataforma. Por ahora solo hay datos simulados.'
+                {!data.hasReal && (filters.source === 'community' || filters.source === 'automatic' || filters.source === 'real')
+                  ? 'Aún no existen mediciones reales en la plataforma. Elija "Todos (incluye simulados)" para ver los datos de prueba.'
                   : null}
               </EmptyState>
             )}

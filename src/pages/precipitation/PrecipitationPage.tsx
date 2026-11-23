@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CloudRain, Info } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
+import { withoutSimulatedIfReal } from '@/services/measurements/repository';
 import { PrecipitationChart } from '@/components/charts/PrecipitationChart';
 import { MeasurementsTable } from '@/components/tables/MeasurementsTable';
 import { Badge } from '@/components/ui/badge';
@@ -16,20 +17,23 @@ import { formatDecimalCL } from '@/utils/number';
 import { summarizePrecipitation } from '@/utils/precipitation';
 
 export function PrecipitationPage() {
-  const { data, isLoading, isError } = usePublicData();
-  const [stationId, setStationId] = useStationSelection(data?.stations);
   const [days, setDays] = useState(7);
+  const { data, isLoading, isError } = usePublicData(days);
+  const [stationId, setStationId] = useStationSelection(data?.stations);
 
   const view = useMemo(() => {
     if (!data) return null;
     const now = new Date();
     // El período se alinea a la hora de lectura (08:00) para no cortar intervalos.
     const rangeStart = chileLocalToUtc(addCivilDays(chileDateOf(now), -days), '08:00');
-    const readings = data.measurements.filter(
-      (m) => m.variableType === 'precipitation' && m.stationId === stationId && m.periodEnd && new Date(m.periodEnd) > rangeStart,
+    // Una estación, una variable y SIN mezclar simulados con reales.
+    const { items: stationPrecip, droppedSimulated } = withoutSimulatedIfReal(
+      data.measurements.filter((m) => m.variableType === 'precipitation' && m.stationId === stationId),
     );
-    const summary = summarizePrecipitation(data.measurements, stationId, rangeStart, now);
-    return { readings, summary, rangeStart, now };
+    const readings = stationPrecip.filter((m) => m.periodEnd && new Date(m.periodEnd) > rangeStart);
+    const summary = summarizePrecipitation(stationPrecip, stationId, rangeStart, now);
+    const showsSimulated = stationPrecip.some((m) => m.source === 'simulated');
+    return { readings, summary, rangeStart, now, droppedSimulated, showsSimulated };
   }, [data, stationId, days]);
 
   if (isLoading) return <Loading />;
@@ -50,7 +54,10 @@ export function PrecipitationPage() {
   return (
     <>
       <PageHeader title="Precipitaciones" description="Lecturas acumuladas por intervalo, estación por estación." />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={view.showsSimulated} hasReal={false} source="all" />
+      {view.droppedSimulated > 0 && (
+        <p className="text-sm text-sim-700">Esta estación tiene datos reales: se excluyen {view.droppedSimulated} lecturas simuladas del gráfico y del acumulado.</p>
+      )}
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 sm:grid-cols-2">
         <Select label="Estación" value={stationId} onChange={(e) => setStationId(e.target.value)}>

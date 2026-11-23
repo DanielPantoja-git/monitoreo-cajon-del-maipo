@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, CloudRain, Download, MessageSquareText, Search, Thermometer } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
 import { FiltersBar } from '@/components/dashboard/FiltersBar';
 import { formatMeasurementValue } from '@/components/dashboard/MeasurementValue';
 import { ModerationBadge } from '@/components/dashboard/ModerationBadge';
@@ -20,7 +20,7 @@ import {
   VALIDATION_LABELS,
 } from '@/constants/labels';
 import { usePublicData } from '@/hooks/usePublicData';
-import { applyFilters, DEFAULT_FILTERS, type MeasurementFilters } from '@/services/measurements/repository';
+import { applyFilters, DEFAULT_FILTERS, defaultSourceFor, matchesSource, type MeasurementFilters } from '@/services/measurements/repository';
 import type { Measurement, Observation } from '@/types/domain';
 import { cn } from '@/utils/cn';
 import { downloadCsv, toCsv } from '@/utils/csv';
@@ -36,9 +36,16 @@ type Row =
 const PAGE_SIZE = 15;
 
 export function HistoryPage() {
-  const { data, isLoading, isError } = usePublicData();
   const [tab, setTab] = useState<Tab>('all');
   const [filters, setFilters] = useState<MeasurementFilters>({ ...DEFAULT_FILTERS, days: 30 });
+  const { data, isLoading, isError, isFetching } = usePublicData(filters.days);
+  const [sourceInitialized, setSourceInitialized] = useState(false);
+  useEffect(() => {
+    if (data && !sourceInitialized) {
+      setFilters((f) => ({ ...f, source: defaultSourceFor(data) }));
+      setSourceInitialized(true);
+    }
+  }, [data, sourceInitialized]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'date', dir: 'desc' });
   const [page, setPage] = useState(0);
@@ -64,7 +71,7 @@ export function HistoryPage() {
       for (const o of data.observations) {
         if (new Date(o.observedAt).getTime() < from) continue;
         if (filters.stationId !== 'all' && o.stationId !== filters.stationId) continue;
-        if (filters.source !== 'all' && o.source !== filters.source) continue;
+        if (!matchesSource(o.source, filters.source)) continue;
         out.push({
           kind: 'observation',
           id: o.id,
@@ -146,7 +153,7 @@ export function HistoryPage() {
           </Button>
         }
       />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={data.hasSimulated} hasReal={data.hasReal} source={filters.source} />
 
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de registro">
@@ -180,6 +187,7 @@ export function HistoryPage() {
           }}
           stations={data.stations}
           show={{ days: true, station: true, variable: tab !== 'observations', source: true }}
+          dayOptions={[7, 30, 90, 365]}
         />
         <label className="relative block">
           <span className="sr-only">Buscar</span>
@@ -277,7 +285,7 @@ export function HistoryPage() {
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <p>
-              Mostrando {rows.length ? current * PAGE_SIZE + 1 : 0}–{Math.min(rows.length, (current + 1) * PAGE_SIZE)} de {rows.length} registros
+              {isFetching && 'Actualizando… · '}Mostrando {rows.length ? current * PAGE_SIZE + 1 : 0}–{Math.min(rows.length, (current + 1) * PAGE_SIZE)} de {rows.length} registros
             </p>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="icon" onClick={() => setPage(current - 1)} disabled={current === 0} aria-label="Página anterior">

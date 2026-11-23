@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SimulatedBanner } from '@/components/dashboard/SimulatedBanner';
+import { SimulatedNotice } from '@/components/dashboard/SimulatedBanner';
 import { StationsMap } from '@/components/maps/StationsMap';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +10,7 @@ import { usePublicData } from '@/hooks/usePublicData';
 import { cn } from '@/utils/cn';
 
 export function MapPage() {
-  const { data, isLoading, isError } = usePublicData();
+  const { data, isLoading, isError } = usePublicData(90);
   const [selected, setSelected] = useState<string | undefined>();
 
   if (isLoading) return <Loading />;
@@ -22,7 +22,7 @@ export function MapPage() {
         title="Mapa de monitoreo"
         description="Las áreas marcan el sector aproximado de cada estación. No se publican ubicaciones exactas ni domicilios."
       />
-      {data.isSimulated && <SimulatedBanner />}
+      <SimulatedNotice hasSimulated={data.hasSimulated} hasReal={data.hasReal} source="all" />
       <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
         <StationsMap stations={data.stations} height={480} selectedId={selected} />
         <Card>
