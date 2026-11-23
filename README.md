@@ -6,7 +6,7 @@ Aplicación web (PWA) para registrar y consultar precipitaciones, temperaturas y
 
 ## Estado
 
-**Fases 1 a 6 y 8 completadas** (la Fase 7, ESP32, está pospuesta hasta contar con el dispositivo).
+**Fases 0–6, 8 y 9 completadas** (la Fase 7, ESP32, está pospuesta hasta contar con el dispositivo). Pendiente: conectar Cloudflare Pages y cargar los secretos de respaldo (docs/DEPLOYMENT.md).
 - Aplicación ejecutable localmente.
 - Base de datos en Supabase con seguridad por filas y por columna, y datos simulados.
 - Inicio de sesión, invitaciones y administración de cuentas.
@@ -28,6 +28,7 @@ Ver [ARCHITECTURE.md](ARCHITECTURE.md) y [docs/DATABASE.md](docs/DATABASE.md).
 npm install        # instalar dependencias
 npm run dev        # servidor de desarrollo → http://localhost:5173
 npm test           # pruebas unitarias (Vitest)
+bash scripts/backup/test-backup-crypto.sh   # prueba del cifrado de respaldos
 npm run typecheck  # verificación de tipos
 npm run build      # compilación de producción (incluye Service Worker)
 npm run preview    # servir la compilación → http://localhost:4173
@@ -41,11 +42,19 @@ Copiar `.env.example` a `.env.local` con la URL y la clave **publicable** de Sup
 
 ## Documentación
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — diagnóstico, arquitectura, modelo de datos y plan por fases
-- [docs/DATABASE.md](docs/DATABASE.md) — tablas, reglas, permisos por rol, RPC y pruebas SQL
-- [docs/OFFLINE.md](docs/OFFLINE.md) — funcionamiento sin conexión, estados de sincronización y pruebas
-- [docs/PRECIPITATION_PROTOCOL.md](docs/PRECIPITATION_PROTOCOL.md) — criterios de registro para observadores
-- [supabase/tests/README.md](supabase/tests/README.md) — cómo ejecutar las pruebas SQL y de extremo a extremo
-- [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — invitaciones, sesión, revocación y **pasos pendientes en el panel de Supabase**
-- [docs/PROMPT_MAESTRO.md](docs/PROMPT_MAESTRO.md) — requisitos completos
-- [docs/referencias/](docs/referencias/) — diseño de referencia (plataforma y bot de Telegram)
+| Documento | Contenido |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Diagnóstico, arquitectura, modelo de datos y plan por fases |
+| [docs/DATABASE.md](docs/DATABASE.md) | Tablas, reglas, permisos por rol, RPC, buckets y pruebas SQL |
+| [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Invitaciones, sesión, revocación y **pasos pendientes en el panel de Supabase** |
+| [docs/STATIONS.md](docs/STATIONS.md) | Estaciones, ubicación exacta/pública y asignaciones |
+| [docs/PRECIPITATION_PROTOCOL.md](docs/PRECIPITATION_PROTOCOL.md) | Criterios de registro para observadores |
+| [docs/OFFLINE.md](docs/OFFLINE.md) | Funcionamiento sin conexión y sincronización |
+| [docs/API.md](docs/API.md) | Interfaces públicas, de observadores y de administración |
+| [docs/ESP32.md](docs/ESP32.md) | Nodo experimental (Fase 7, pospuesta) |
+| [docs/SECURITY.md](docs/SECURITY.md) | Seguridad, inventario de datos personales (Ley 19.628/21.719) e incidentes |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Publicación en Cloudflare Pages y GitHub Actions |
+| [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md) | Respaldo cifrado y restauración |
+| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | Cuentas, traspaso, límites gratuitos, tareas periódicas y riesgos |
+| [supabase/tests/README.md](supabase/tests/README.md) | Cómo ejecutar las pruebas SQL y de extremo a extremo |
+| [docs/PROMPT_MAESTRO.md](docs/PROMPT_MAESTRO.md) | Requisitos completos |

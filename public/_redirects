@@ -1,0 +1,2 @@
+# SPA: cualquier ruta de la app sirve index.html (el Service Worker hace lo mismo offline)
+/*    /index.html   200

@@ -1,0 +1,26 @@
+# Verificación automática en cada cambio: tipos, pruebas unitarias, respaldo (cifrado) y compilación.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: bash scripts/backup/test-backup-crypto.sh
+      - run: npm run build
+        env:
+          # Claves PÚBLICAS (publicables): se usan solo para que compile igual que en producción.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}

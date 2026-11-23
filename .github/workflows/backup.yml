@@ -1,0 +1,42 @@
+# Respaldo semanal CIFRADO de la base de datos y las fotos (docs/BACKUP_AND_RESTORE.md).
+# Se guarda como artefacto privado del repositorio por 90 días.
+# Recomendación: descargar periódicamente un respaldo y guardarlo fuera de GitHub.
+name: Respaldo semanal
+on:
+  schedule:
+    - cron: '30 7 * * 1'   # lunes 07:30 UTC (madrugada en Chile)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.20.5
+      - name: Respaldar y cifrar
+        run: bash scripts/backup/backup.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          OUT_DIR: backups
+      - name: Verificar que el respaldo se puede descifrar
+        run: bash scripts/backup/restore.sh backups/*.enc
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: backups/*.enc
+          retention-days: 90
+          if-no-files-found: error
