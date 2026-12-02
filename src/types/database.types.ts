@@ -494,6 +494,7 @@ export type Database = {
         Row: {
           assigned_at: string
           assigned_by: string | null
+          can_manage_devices: boolean
           id: string
           is_active: boolean
           notes: string | null
@@ -505,6 +506,7 @@ export type Database = {
         Insert: {
           assigned_at?: string
           assigned_by?: string | null
+          can_manage_devices?: boolean
           id?: string
           is_active?: boolean
           notes?: string | null
@@ -516,6 +518,7 @@ export type Database = {
         Update: {
           assigned_at?: string
           assigned_by?: string | null
+          can_manage_devices?: boolean
           id?: string
           is_active?: boolean
           notes?: string | null
@@ -739,6 +742,51 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      device_create: {
+        Args: {
+          p_device_code: string
+          p_installed_at?: string
+          p_name: string
+          p_sensor_configuration: Json
+          p_station_id: string
+        }
+        Returns: {
+          device_code: string
+          device_id: string
+          secret: string
+        }[]
+      }
+      device_ingest: {
+        Args: { p_device_code: string; p_payload: Json; p_secret: string }
+        Returns: Json
+      }
+      device_revoke: {
+        Args: { p_device_id: string; p_reason: string }
+        Returns: undefined
+      }
+      device_rotate_credential: {
+        Args: { p_device_id: string }
+        Returns: string
+      }
+      device_update: {
+        Args: {
+          p_device_id: string
+          p_installed_at?: string
+          p_name: string
+          p_sensor_configuration: Json
+        }
+        Returns: undefined
+      }
+      get_manageable_stations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          is_simulated: boolean
+          name: string
+          sector: string
+          station_code: string
+        }[]
       }
       get_my_stations: {
         Args: never

@@ -84,7 +84,9 @@ Las solicitudes (acceso, rectificación, supresión, oposición y portabilidad) 
 
 ## 7. Advertencias del advisor de Supabase aceptadas
 
-`authenticated_security_definer_function_executable` (9 funciones `admin_*` y `get_my_stations`). Es intencional: cada función valida el rol internamente (pruebas C2, S1 y E2E).
+`authenticated_security_definer_function_executable` (14 funciones: `admin_*`, `get_my_stations`, `get_manageable_stations` y `device_create/update/rotate_credential/revoke`). Es intencional: cada función valida el permiso internamente (pruebas C2, S1, D2, D3, D9, D11, I14 y E2E). `device_ingest` no aparece porque solo `service_role` puede ejecutarla.
+
+`auth_leaked_password_protection` (verificación de contraseñas filtradas): pendiente de activar en *Authentication → Policies* si el plan lo permite.
 
 ## 8. Nota sobre la CSP y el Service Worker
 

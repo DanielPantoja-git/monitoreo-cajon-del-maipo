@@ -293,6 +293,9 @@ begin
   r := r || pg_temp.ck('D3 históricos del usuario desactivado permanecen con su autor',
     exists (select 1 from public.measurements where id = mdis and observer_id = dis));
 
+  -- Aislar la prueba: en la base real puede haber otros administradores
+  -- (todo se revierte al final, no afecta a las cuentas reales).
+  update public.profiles set role = 'observer' where role = 'admin' and id <> adm;
   perform pg_temp.login(adm);
   v := pg_temp.try(format('select public.admin_set_account_status(%L, ''disabled'', ''prueba'')', adm));
   perform pg_temp.reset();
