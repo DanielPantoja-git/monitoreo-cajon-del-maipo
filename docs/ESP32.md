@@ -153,7 +153,7 @@ PlatformIO, `espressif32@9.0.0` (Arduino core 4.x / ESP-IDF 5), placa `esp32doit
 - Instalador en Chrome 158 con las cabeceras de producción: 8/8 — botón cargado, manifiesto y firmware descargables bajo la CSP, aviso «No port selected» sin placa, sin violaciones de CSP, Firefox 160 también compatible, mensaje para navegadores sin USB, celular sin desplazamiento horizontal.
 - **Pendiente (requiere hardware):** instalar en la DevKit v1 real, portal desde el celular, prueba de 10 vuelcos, primer envío horario y corte de luz.
 
-## Análisis del código original (`codigoesp32.txt`)
+## Análisis del código original (`firmware/original/codigoesp32.txt`)
 | Problema | Corrección en el firmware nuevo |
 |---|---|
 | Línea `A` suelta: no compila | Eliminada |

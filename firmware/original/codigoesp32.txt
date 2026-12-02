@@ -1,0 +1,84 @@
+#include <DHT.h>
+
+// --- CONFIGURACIÓN DE PINES ---
+const int PIN_HALL = 25;
+const int PIN_DHT  = 19;
+#define TIPO_DHT DHT11
+
+DHT dht(PIN_DHT, TIPO_DHT);
+
+// --- CALIBRACIÓN DEL PLUVIÓMETRO ---
+const float ML_POR_VUELCO = 10.0;    // ~2 jeringas de 5 ml
+const float AREA_BOCA_CM2 = 109.29;  // 10.929 mm² diseño original
+
+// --- VARIABLES DEL SENSOR HALL (BALANCÍN) ---
+int estadoAnterior = HIGH;
+unsigned long ultimoCambioMs = 0;
+const unsigned long DEBOUNCE_MS = 50;
+
+unsigned long totalVolcamientos = 0;
+float mlAcumulados = 0.0;
+float mmLluvia = 0.0;
+
+// --- VARIABLES DEL DHT11 (NO BLOQUEANTE) ---
+unsigned long ultimaLecturaDhtMs = 0;
+const unsigned long INTERVALO_DHT_MS = 5000; // Lee cada 5 segundos
+float temperatura = 0.0;
+float humedad = 0.0;
+
+void setup() {
+  Serial.begin(115200);
+  A
+  pinMode(PIN_HALL, INPUT_PULLUP);
+  estadoAnterior = digitalRead(PIN_HALL);
+
+  dht.begin();
+  Serial.println("Pluviometro iniciado...");
+}
+
+void loop() {
+  unsigned long ahora = millis();
+
+  // 1. DETECCIÓN DE VOLCAMIENTO (HIGH <-> LOW)
+  int estadoActual = digitalRead(PIN_HALL);
+
+  if (estadoActual != estadoAnterior && (ahora - ultimoCambioMs) >= DEBOUNCE_MS) {
+    ultimoCambioMs = ahora;
+    estadoAnterior = estadoActual;
+
+    totalVolcamientos++;
+    mlAcumulados = totalVolcamientos * ML_POR_VUELCO;
+    mmLluvia = mlAcumulados / AREA_BOCA_CM2;
+
+    Serial.print("[LLUVIA] Vuelcos: ");
+    Serial.print(totalVolcamientos);
+    Serial.print(" | Estimado: ");
+    Serial.print(mlAcumulados, 1);
+    Serial.print(" ml (");
+    Serial.print(mmLluvia, 2);
+    Serial.println(" mm)");
+  }
+
+  // 2. LECTURA DE TEMPERATURA Y HUMEDAD
+  if (ahora - ultimaLecturaDhtMs >= INTERVALO_DHT_MS) {
+    ultimaLecturaDhtMs = ahora;
+
+    float h = dht.readHumidity();
+    float t = dht.readTemperature();
+
+    if (isnan(h) || isnan(t)) {
+      Serial.println("[DHT11] Error al leer el sensor (revisa conexion en GPIO 29)");
+    } else {
+      humedad = h;
+      temperatura = t;
+
+      Serial.print("[CLIMA] Temp: ");
+      Serial.print(temperatura, 1);
+      Serial.print(" °C | Humedad: ");
+      Serial.print(humedad, 1);
+      Serial.print(" % | Lluvia acumulada: ");
+      Serial.print(mmLluvia, 2);
+      Serial.println(" mm");
+    }
+  }
+}
