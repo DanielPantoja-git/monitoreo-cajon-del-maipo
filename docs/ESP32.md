@@ -1,6 +1,6 @@
 # ESP32.md — Nodos automáticos (Fase 7)
 
-> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅ · Paso 2 (función `ingest-measurement` y simulador) ✅. Pendiente: página *Dispositivos*, firmware e instalación.
+> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅ · Paso 2 (función `ingest-measurement` y simulador) ✅ · Paso 3 (página *Dispositivos*) ✅. Pendiente: firmware e instalación.
 
 ## Decisiones (02/12/2026)
 - **Responsable de estación**: una persona con una asignación marcada *puede gestionar dispositivos* (`station_assignments.can_manage_devices`) registra, configura, rota y revoca **solo** los dispositivos de esa estación. No ve cuentas, correos ni datos de otras estaciones. La administración general puede todo.
@@ -105,6 +105,19 @@ Sirve también para que cada responsable compruebe su código y clave **antes** 
   - revocación (la lectura queda en la cola del nodo).
 
   Preparación: `fase7_setup.sql`. Limpieza: `fase7_cleanup.sql`.
+
+## Página *Dispositivos* (paso 3)
+- **Quién la ve**: administración, y cuentas de observador con alguna asignación marcada *Gestiona dispositivos* (`useDeviceAccess` → `get_manageable_stations`). El menú la oculta a los demás; la base vuelve a verificar cada operación.
+- **Cómo se da el permiso**: *Administración → Cuentas*, en la estación asignada a la persona, botón *Sin dispositivos / Gestiona dispositivos* (`admin_list_users` devuelve `can_manage_devices`, migración `20261202110000`).
+- **Alta** (`DeviceForm`): estación (preseleccionada si es una sola), código, nombre, fecha, agua por vuelco (ml), boca del embudo en **diámetro interior** o área, pulsos por vuelco (1 o 2, según la prueba de 10 vuelcos) y temperatura (sensor, si está bajo abrigo y cuál). Vista previa en vivo: *cada vuelco equivale a X mm*. Valida los mismos rangos que el servidor (`services/devices/deviceForm.ts`).
+- **Clave** (`CredentialPanel`): código, clave y servidor con botón copiar; se muestra **una sola vez** y *Listo* se activa solo tras marcar *Ya guardé el código y la clave*. Incluye el comando del simulador para probar antes de instalar.
+- **Ficha** (`DeviceCard`): estado (*En línea* ≤ 130 min, *Con retraso* ≤ 24 h, *Sin contacto*, *Aún no se conecta*, *Revocado*), último contacto y calidad de la hora, calibración (mm por vuelco) y eventos (envíos con firmware, señal WiFi y último dato técnico de temperatura/humedad; intentos con clave inválida).
+- **Acciones**: *Calibración* (corrige ml/área/pulsos sin reinstalar; vale para los envíos siguientes), *Nueva clave* (con confirmación: la anterior deja de funcionar al instante), *Revocar* (pide motivo para la bitácora) y *Reactivar con clave nueva*. Los dispositivos simulados se muestran solo como lectura.
+- Configuraciones antiguas o mal formadas en la base no se muestran como `NaN` (`normalizeSensorConfiguration`).
+
+### Pruebas del paso 3
+- Vitest: `deviceForm.test.ts` (8: conversión 0,915 mm, diámetro→área, rangos iguales al servidor, abrigo, edición, estado de contacto, configuración antigua) y `navigation.test.ts` (responsable ve *Dispositivos*, visitante nunca). Total del proyecto: 132.
+- `supabase/tests/e2e/fase7_ui.mjs` en **Firefox real** contra Supabase: **17/17** (U0–U16): nodo simulado solo lectura; menú del responsable; alta con vista previa 0,914 mm (boca 11,8 cm); clave visible una vez y *Listo* bloqueado; la clave desaparece al volver; el simulador envía con esa clave; *En línea* con hora NTP y eventos; calibración a 2 pulsos; clave nueva (anterior 401, nueva 200); revocación con motivo; celular 390 px sin desplazamiento horizontal; la administración quita el permiso y el responsable deja de ver la página; sin errores de JavaScript. Preparación `fase7_setup.sql`, limpieza `fase7_cleanup.sql`.
 
 ## Análisis del código original (`codigoesp32.txt`)
 | Problema | Corrección en el firmware nuevo |

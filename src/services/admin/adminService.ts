@@ -8,6 +8,7 @@ export interface AdminUserStation {
   station_code: string;
   sector: string;
   assigned_at: string;
+  can_manage_devices?: boolean;
 }
 
 export async function listUsers() {

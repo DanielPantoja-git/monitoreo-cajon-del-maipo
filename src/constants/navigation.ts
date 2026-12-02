@@ -18,6 +18,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   roles: readonly UserRole[];
+  /** Además del rol, exige poder gestionar dispositivos (admin o responsable de estación). */
+  needsDeviceAccess?: boolean;
 }
 
 const ALL: readonly UserRole[] = ['visitor', 'observer', 'admin'];
@@ -31,12 +33,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/historial', label: 'Historial', icon: History, roles: ALL },
   { to: '/mapa', label: 'Mapa', icon: Map, roles: ALL },
   { to: '/mis-estaciones', label: 'Mis estaciones', icon: RadioTower, roles: ['observer', 'admin'] },
-  { to: '/dispositivos', label: 'Dispositivos', icon: Cpu, roles: ['admin'] },
+  { to: '/dispositivos', label: 'Dispositivos', icon: Cpu, roles: ['observer', 'admin'], needsDeviceAccess: true },
   { to: '/administracion', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
 ];
 
-export function navItemsForRole(role: UserRole): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.roles.includes(role));
+export function navItemsForRole(role: UserRole, { deviceAccess = role === 'admin' } = {}): NavItem[] {
+  return NAV_ITEMS.filter((item) => item.roles.includes(role) && (!item.needsDeviceAccess || deviceAccess));
 }
 
 export const BRAND_ICON = Activity;

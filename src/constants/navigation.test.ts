@@ -15,6 +15,14 @@ describe('navegación por rol', () => {
     expect(labels('observer')).not.toContain('Dispositivos');
     expect(labels('observer')).not.toContain('Administración');
   });
+  it('observador responsable de estación también ve Dispositivos (no Administración)', () => {
+    const l = navItemsForRole('observer', { deviceAccess: true }).map((i) => i.label);
+    expect(l).toContain('Dispositivos');
+    expect(l).not.toContain('Administración');
+  });
+  it('el visitante nunca ve Dispositivos', () => {
+    expect(navItemsForRole('visitor', { deviceAccess: true }).map((i) => i.label)).not.toContain('Dispositivos');
+  });
   it('administrador ve todo', () => {
     expect(labels('admin')).toHaveLength(9);
   });

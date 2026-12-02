@@ -1,13 +1,15 @@
 import { ShieldCheck, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { navItemsForRole } from '@/constants/navigation';
+import { useDeviceAccess } from '@/hooks/useDeviceAccess';
 import { useSession } from '@/services/auth/SessionContext';
 import { cn } from '@/utils/cn';
 import { BrandLogo } from './BrandLogo';
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { role } = useSession();
-  const items = navItemsForRole(role);
+  const { canManage } = useDeviceAccess();
+  const items = navItemsForRole(role, { deviceAccess: canManage });
 
   return (
     <>

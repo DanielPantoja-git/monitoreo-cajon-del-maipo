@@ -11,13 +11,17 @@ create temp table e2e_dev on commit drop as
   select id from public.devices where device_code like 'E2E-%';
 create temp table e2e_meas on commit drop as
   select id from public.measurements where device_id in (select id from e2e_dev);
+create temp table e2e_asg on commit drop as
+  select id from public.station_assignments where user_id in (select id from e2e_users);
 
 delete from public.audit_logs
  where actor_id in (select id from e2e_users)
     or entity_id in (select id::text from e2e_users)
     or entity_id in (select id::text from e2e_dev)
     or entity_id in (select id::text from e2e_meas)
+    or entity_id in (select id::text from e2e_asg)
     or metadata->>'user_id' in (select id::text from e2e_users);
+delete from public.measurement_revisions where measurement_id in (select id from e2e_meas);
 delete from public.measurements where id in (select id from e2e_meas);
 delete from public.device_events where device_id in (select id from e2e_dev);
 delete from public.devices where id in (select id from e2e_dev);

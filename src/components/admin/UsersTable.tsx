@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LogOut, Plus, UserCheck, UserX, X } from 'lucide-react';
+import { Cpu, LogOut, Plus, UserCheck, UserX, X } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import {
   setAccountStatus,
   type AdminUser,
 } from '@/services/admin/adminService';
+import { setAssignmentDeviceManager } from '@/services/devices/devicesService';
 import { formatChile } from '@/utils/datetime';
 
 const STATUS = {
@@ -45,6 +46,17 @@ export function UsersTable({ users, stations, currentUserId }: { users: AdminUse
     onSuccess: () => {
       setError(null);
       void refresh();
+    },
+    onError: (e) => setError(adminErrorMessage(e)),
+  });
+
+  // Responsable de estación: puede registrar y gestionar los dispositivos de ESA estación.
+  const toggleManager = useMutation({
+    mutationFn: ({ assignmentId, value }: { assignmentId: string; value: boolean }) => setAssignmentDeviceManager(assignmentId, value),
+    onSuccess: () => {
+      setError(null);
+      void refresh();
+      void qc.invalidateQueries({ queryKey: ['manageable-stations'] });
     },
     onError: (e) => setError(adminErrorMessage(e)),
   });
@@ -114,6 +126,18 @@ export function UsersTable({ users, stations, currentUserId }: { users: AdminUse
                 {u.stations.map((s) => (
                   <span key={s.assignment_id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-2.5 pr-1 text-sm">
                     {s.station_code} · {s.sector}
+                    {u.role === 'observer' && (
+                      <button
+                        type="button"
+                        className={`ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${s.can_manage_devices ? 'bg-rain-500 text-white' : 'border border-line bg-white text-muted hover:text-ink'}`}
+                        aria-pressed={Boolean(s.can_manage_devices)}
+                        title="Responsable de estación: registra y gestiona los dispositivos ESP32 de esta estación"
+                        disabled={toggleManager.isPending}
+                        onClick={() => toggleManager.mutate({ assignmentId: s.assignment_id, value: !s.can_manage_devices })}
+                      >
+                        <Cpu className="size-3.5" /> {s.can_manage_devices ? 'Gestiona dispositivos' : 'Sin dispositivos'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="rounded-full p-1 hover:bg-white"
