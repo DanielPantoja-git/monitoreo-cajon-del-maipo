@@ -14,8 +14,16 @@ const newPassword = z
   .max(72, 'Máximo 72 caracteres')
   .refine((v) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(v) && /\d/.test(v), 'Combine letras y números');
 
+// Ingreso: solo exige "algo@algo". Supabase decide si la cuenta existe.
+// (Permite la cuenta interna de revisión admin@admin; invitar y recuperar siguen exigiendo un correo real.)
+const loginEmail = z
+  .string()
+  .trim()
+  .min(1, 'Ingrese su correo')
+  .regex(/^[^\s@]+@[^\s@]+$/, 'Revise el formato del correo (ejemplo: nombre@correo.cl)');
+
 export const loginSchema = z.object({
-  email,
+  email: loginEmail,
   password: z.string().min(1, 'Ingrese su contraseña'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;

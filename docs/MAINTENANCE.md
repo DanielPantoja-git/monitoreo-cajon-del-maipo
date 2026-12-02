@@ -72,6 +72,7 @@ Verificados en noviembre de 2026 con fuentes secundarias que coinciden entre sí
 | Al fallar CI por `npm audit` | Actualizar la dependencia afectada a una versión corregida (publicada hace al menos 2 semanas), ejecutar las pruebas y desplegar |
 | Semestral | Actualizar dependencias (`npm outdated`), ejecutar `npm test`, `npm run build` y las pruebas de `supabase/tests/`, y revisar avisos de seguridad (`npm audit`) |
 | Al terminar las pruebas | *Administración → Datos simulados → Eliminar* antes del uso real |
+| **Antes del uso real** | **Eliminar la cuenta interna `admin@admin`** (contraseña débil, creada el 02/12/2026 para revisión interna) |
 
 ## 5. Riesgos
 
@@ -101,4 +102,5 @@ Verificados en noviembre de 2026 con fuentes secundarias que coinciden entre sí
 |---|---|---|---|
 | 23/11/2026 | Desarrollo | Puesta en marcha (fases 0–6, 8, 9). Pruebas: 119 unitarias, 54 SQL, E2E por fase | OK |
 | 23/11/2026 | Desarrollo | `npm audit`: 3 vulnerabilidades altas y 2 bajas en producción (react-router, zod, auth-js). Actualizadas a react-router-dom 7.18.5, zod 4.6.7, supabase-js 2.119.0 y resolvers 5.9.2, también en las Edge Functions. Producción: **0 vulnerabilidades**. Quedan avisos solo en herramientas de desarrollo (vite, vitest, glob de workbox) | OK; revisar herramientas de desarrollo en la próxima actualización semestral |
+| 02/12/2026 | Desarrollo | Eliminada la cuenta `prueba@gmail.com` (sin registros; tenía 1 asignación a SIM-03). Creada la cuenta interna `admin@admin` a pedido de la administración | OK; **eliminar `admin@admin` antes del uso real** |
 | | | Primer respaldo real y simulacro de restauración | **Pendiente** |
