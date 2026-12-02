@@ -20,6 +20,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
+      - run: node --test scripts/esp32-simulator/simulator.test.mjs
       - run: bash scripts/backup/test-backup-crypto.sh
       - run: npm run build
         env:

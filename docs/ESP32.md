@@ -1,6 +1,6 @@
 # ESP32.md — Nodos automáticos (Fase 7)
 
-> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅. Pendiente: función `ingest-measurement`, simulador, página *Dispositivos*, firmware e instalación.
+> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅ · Paso 2 (función `ingest-measurement` y simulador) ✅. Pendiente: página *Dispositivos*, firmware e instalación.
 
 ## Decisiones (02/12/2026)
 - **Responsable de estación**: una persona con una asignación marcada *puede gestionar dispositivos* (`station_assignments.can_manage_devices`) registra, configura, rota y revoca **solo** los dispositivos de esa estación. No ve cuentas, correos ni datos de otras estaciones. La administración general puede todo.
@@ -55,6 +55,56 @@ No existe escritura directa a `devices` desde el navegador (solo por estas funci
 
 ### Pruebas
 `supabase/tests/fase7_devices.sql`: **26/26** (permisos de responsables, clave nunca almacenada ni registrada, conversión a mm, recalibración, idempotencia, rechazo por lectura, rotación, revocación, retiro del permiso). Las 54 pruebas generales siguen pasando.
+
+## Función `ingest-measurement` (paso 2)
+
+`POST https://pwcbzbckltmsmrjfizsb.supabase.co/functions/v1/ingest-measurement`
+
+| Cabecera | Valor |
+|---|---|
+| `Content-Type` | `application/json` |
+| `X-Device-Code` | Código del dispositivo (p. ej. `SGB-01`) |
+| `X-Device-Key` | Clave entregada al registrarlo |
+
+- Se publica con `verify_jwt = false`: el nodo no tiene sesión de persona; se autentica con su propia clave (la verifica `device_ingest`). La `service_role` existe solo dentro de la función.
+- Valida con Zod antes de tocar la base. Un valor de sensor fuera de rango (temperatura fuera de −40…60 °C, humedad fuera de 0…100 %) se **descarta** sin rechazar la lectura de lluvia.
+- Límite de 32 KB por envío. **Toda respuesta consume el cuerpo de la petición**: en la primera versión, responder 413 sin leerlo dejaba la conexión a medio usar y el siguiente envío por esa conexión se colgaba (detectado por la prueba E2E E8, corregido y verificado con 12 envíos alternados).
+
+| HTTP | Significado | Qué hace el nodo |
+|---|---|---|
+| 200 | Respuesta por lectura (`accepted`, `duplicate`, `rejected`, `event_only`) | Retira de su cola las lecturas respondidas |
+| 400 | Contenido inválido | Conserva y registra el error (requiere revisar el firmware) |
+| 401 | Código o clave incorrectos, o clave revocada | Conserva la cola; avisa en su página de configuración |
+| 403 / 409 | Dispositivo desactivado / estación inactiva | Conserva la cola |
+| 413 | Envío demasiado grande | Envía lotes más pequeños |
+| 500 / sin red | Falla transitoria | Conserva y reintenta con espera creciente |
+
+## Simulador (`scripts/esp32-simulator/simulator.mjs`)
+Se comporta como el firmware: cola persistente (archivo = LittleFS), intervalos horarios **consecutivos** (cada uno empieza donde terminó el último guardado), envío en lotes de 48 y retiro solo de lo respondido.
+```bash
+SJM_URL=https://pwcbzbckltmsmrjfizsb.supabase.co DEVICE_CODE=SGB-01 DEVICE_KEY=… \
+  node scripts/esp32-simulator/simulator.mjs --hours 3 [--offline] [--queue cola.json]
+```
+Sirve también para que cada responsable compruebe su código y clave **antes** de instalar el equipo.
+
+> Error detectado con el simulador: la primera versión generaba intervalos que terminaban en la hora actual en cada ejecución, y dos ejecuciones seguidas se **superponían**. El servidor las marcó correctamente para revisión ("intervalo superpuesto"). Se corrigió continuando desde el último intervalo guardado; el firmware usará la misma regla.
+
+### Pruebas del paso 2
+- `scripts/esp32-simulator/simulator.test.mjs`: 4/4 (intervalos consecutivos sin superposición, la cola no se borra ante red caída/500/401, solo se retira lo respondido). Incluidas en CI.
+- `supabase/tests/e2e/fase7_ingest.mjs` contra Supabase real: **18/18**. Cubre:
+  - alta por el responsable;
+  - estación ajena;
+  - 401 idéntico para clave incorrecta y código inexistente;
+  - 400 y 413;
+  - cola sin red;
+  - envío al volver la red;
+  - reenvío sin duplicar;
+  - mm calculados en el servidor;
+  - datos públicos;
+  - eventos técnicos;
+  - revocación (la lectura queda en la cola del nodo).
+
+  Preparación: `fase7_setup.sql`. Limpieza: `fase7_cleanup.sql`.
 
 ## Análisis del código original (`codigoesp32.txt`)
 | Problema | Corrección en el firmware nuevo |
