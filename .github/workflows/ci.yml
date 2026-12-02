@@ -27,3 +27,23 @@ jobs:
           # Claves PÚBLICAS (publicables): se usan solo para que compile igual que en producción.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+
+  # Firmware del nodo ESP32: lógica probada en el PC y compilación para la DevKit v1.
+  firmware:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: firmware/sjm-nodo
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/sjm-nodo/platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - run: pio test -e native
+      - run: pio run -e devkit
+

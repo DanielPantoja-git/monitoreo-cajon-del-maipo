@@ -13,6 +13,7 @@ import { HistoryPage } from '@/pages/history/HistoryPage';
 import { MapPage } from '@/pages/map/MapPage';
 import { MyStationsPage } from '@/pages/stations/MyStationsPage';
 import { DevicesPage } from '@/pages/devices/DevicesPage';
+import { InstallFirmwarePage } from '@/pages/devices/InstallFirmwarePage';
 import { AdminPage } from '@/pages/admin/AdminPage';
 import { LoginPage } from '@/pages/login/LoginPage';
 import { ForgotPasswordPage } from '@/pages/login/ForgotPasswordPage';
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { path: 'mapa', element: <MapPage /> },
       { path: 'mis-estaciones', element: <MyStationsPage /> },
       { path: 'dispositivos', element: <DevicesPage /> },
+      { path: 'dispositivos/instalar', element: <InstallFirmwarePage /> },
       { path: 'administracion', element: <AdminPage /> },
       { path: 'administracion/:seccion', element: <AdminPage /> },
       { path: 'ingresar', element: <LoginPage /> },

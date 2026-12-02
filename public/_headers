@@ -19,3 +19,7 @@
 # Archivos con hash: caché larga
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Firmware del nodo ESP32: siempre la versión vigente (el instalador lee el manifiesto)
+/firmware/*
+  Cache-Control: no-cache

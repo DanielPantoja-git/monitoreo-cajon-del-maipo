@@ -9,3 +9,6 @@ dev-dist
 .DS_Store
 coverage
 supabase/.temp
+
+# Compilaciones de PlatformIO (firmware)
+firmware/**/.pio

@@ -1,6 +1,6 @@
 # ESP32.md — Nodos automáticos (Fase 7)
 
-> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅ · Paso 2 (función `ingest-measurement` y simulador) ✅ · Paso 3 (página *Dispositivos*) ✅. Pendiente: firmware e instalación.
+> Estado (02/12/2026): **en curso**. Paso 1 (base de datos) ✅ · Paso 2 (función `ingest-measurement` y simulador) ✅ · Paso 3 (página *Dispositivos*) ✅ · Paso 4 (firmware e instalador web) ✅ — **falta la prueba con la placa y el pluviómetro reales**.
 
 ## Decisiones (02/12/2026)
 - **Responsable de estación**: una persona con una asignación marcada *puede gestionar dispositivos* (`station_assignments.can_manage_devices`) registra, configura, rota y revoca **solo** los dispositivos de esa estación. No ve cuentas, correos ni datos de otras estaciones. La administración general puede todo.
@@ -118,6 +118,40 @@ Sirve también para que cada responsable compruebe su código y clave **antes** 
 ### Pruebas del paso 3
 - Vitest: `deviceForm.test.ts` (8: conversión 0,915 mm, diámetro→área, rangos iguales al servidor, abrigo, edición, estado de contacto, configuración antigua) y `navigation.test.ts` (responsable ve *Dispositivos*, visitante nunca). Total del proyecto: 132.
 - `supabase/tests/e2e/fase7_ui.mjs` en **Firefox real** contra Supabase: **17/17** (U0–U16): nodo simulado solo lectura; menú del responsable; alta con vista previa 0,914 mm (boca 11,8 cm); clave visible una vez y *Listo* bloqueado; la clave desaparece al volver; el simulador envía con esa clave; *En línea* con hora NTP y eventos; calibración a 2 pulsos; clave nueva (anterior 401, nueva 200); revocación con motivo; celular 390 px sin desplazamiento horizontal; la administración quita el permiso y el responsable deja de ver la página; sin errores de JavaScript. Preparación `fase7_setup.sql`, limpieza `fase7_cleanup.sql`.
+
+## Firmware (paso 4) — `firmware/sjm-nodo/`
+PlatformIO, `espressif32@9.0.0` (Arduino core 4.x / ESP-IDF 5), placa `esp32doit-devkit-v1`. Librerías fijadas: WiFiManager 2.0.17, DHT 1.4.7, ArduinoJson 7.4.3. Versión `sjm-1.0.0` (RAM 16,5 %, flash 64,5 %).
+
+| Función | Cómo |
+|---|---|
+| Conteo | Interrupción `CHANGE` en **GPIO25** con pull-up interno. Cuenta cada cambio *real* (distinto del último aceptado) separado ≥ 25 ms del anterior. Un vuelco = 1 o 2 pulsos según el sensor → *pulsos por vuelco* en la página. |
+| Hora | NTP (`pool.ntp.org`, `time.google.com`, `ntp.shoa.cl`), UTC. Sin hora no cierra intervalos: lo contado se asigna al intervalo que empieza **al encender** (hora de sincronización − tiempo encendido). `time_quality = ntp`. |
+| Intervalos | Cierra a cada hora en punto (UTC). Horas sin lluvia se informan con 0. `message_id = p<inicio en segundos>` → reenvíos y reinicios no duplican. |
+| Corte de luz | El intervalo abierto se guarda en flash (NVS) cada 60 s; al volver se cierra en el último guardado. Se pierde a lo más 1 minuto. Lo contado antes de la primera hora de internet tras un corte se pierde (no se inventan horas). |
+| Cola | LittleFS, una lectura JSON por línea, máx. 2000 (~83 días). Reescritura atómica (`.tmp` + renombrar); línea final a medias se descarta. Lleno → descarta la más antigua. |
+| Envío | HTTPS verificado con 4 certificados raíz embebidos. Lotes de 48 (~9 KB, límite 32 KB). 200 → quita lo respondido; red/5xx/429/respuesta ilegible → reintenta (5→60 min); 401/403/409 → conserva todo y reintenta cada hora (LED 3 destellos); 413/400 → de a una lectura; 400 con una → se descarta. |
+| Temperatura/humedad | DHT11 en **GPIO19** cada 5 min; se envía el promedio horario (opcional; si falla, se omite). Queda como dato técnico salvo abrigo. |
+| Configuración | Portal WiFi `SJM-Nodo-XXXX` (abierto, 192.168.4.1, en español): red, contraseña, código, clave, servidor. Se abre solo si falta configuración, o manteniendo **BOOT** 3 s (10 min). Clave vacía = se conserva. |
+| Robustez | Watchdog de 2 min; reconexión WiFi cada 30 s; el conteo sigue por interrupción durante los envíos. |
+| LED (GPIO2) | Parpadeo lento = esperando configuración; destello corto = cada pulso (sirve para la prueba de 10 vuelcos sin computador). |
+| Consola serie (115200) | Muestra código (nunca la clave), cola, cada pulso («Pulsos desde el encendido»), intervalos y resultado de cada envío. |
+
+### Instalación desde el navegador
+- Página **Dispositivos → Instalar programa** (`/dispositivos/instalar`): conexiones, instalación con **ESP Web Tools 10.5.2** (Web Serial: Chrome, Edge y Firefox recientes en computador), configuración desde el celular y prueba de 10 vuelcos con «Logs & Console». La librería se carga solo en esa página; el diálogo del instalador está en inglés.
+- `firmware/sjm-nodo/tools/package.sh` compila, prueba, une la imagen (`bootloader 0x1000`, `partitions 0x8000`, `boot_app0 0xe000`, `app 0x10000`; DIO 40 MHz 4 MB) en `public/firmware/sjm-nodo-<versión>.bin`, escribe `manifest.json` y `src/constants/firmware.ts` (versión, SHA-256 que muestra la página). La compilación es reproducible en la misma máquina (mismo SHA-256).
+- `/firmware/*` se sirve con `Cache-Control: no-cache` y no entra en la caché sin conexión de la PWA.
+
+### Seguridad del firmware
+- La clave queda en la memoria del equipo (NVS, sin cifrar). Quien tenga el equipo en la mano podría leerla: si se pierde o roba, **revocarlo** en *Dispositivos*.
+- La red de configuración es abierta y solo existe mientras falta configuración o tras mantener BOOT; la clave viaja por ella una vez, cerca del equipo.
+- Nunca contiene la service_role; solo habla con `ingest-measurement`.
+
+### Pruebas del paso 4
+- `pio test -e native`: **10/10** (hora en punto, primer intervalo desde el encendido, horas en cero, promedios que ignoran errores, sin sensor, payload exacto, decisión ante cada respuesta, cola persistente, cola llena, corte de luz durante escritura y renombrado). En CI.
+- `pio run -e devkit` compila sin advertencias propias. En CI.
+- `supabase/tests/e2e/fase7_firmware.mjs` (lógica real del firmware compilada para el PC → función → base real): **11/11** — clave incorrecta conserva la cola, formato aceptado, cola vaciada solo con lo respondido, reinicio sin duplicar, 4 pulsos con 2 pulsos/vuelco = 1,83 mm, intervalos sin superposición, temperatura sin abrigo no publicada, hora NTP, eventos técnicos, lote de 48 bajo 32 KB.
+- Instalador en Chrome 158 con las cabeceras de producción: 8/8 — botón cargado, manifiesto y firmware descargables bajo la CSP, aviso «No port selected» sin placa, sin violaciones de CSP, Firefox 160 también compatible, mensaje para navegadores sin USB, celular sin desplazamiento horizontal.
+- **Pendiente (requiere hardware):** instalar en la DevKit v1 real, portal desde el celular, prueba de 10 vuelcos, primer envío horario y corte de luz.
 
 ## Análisis del código original (`codigoesp32.txt`)
 | Problema | Corrección en el firmware nuevo |

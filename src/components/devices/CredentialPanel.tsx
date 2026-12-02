@@ -1,5 +1,6 @@
 import { Check, Copy, KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,6 +64,7 @@ export function CredentialPanel({
         <CopyRow label="Código del dispositivo" value={deviceCode} />
         <CopyRow label="Clave" value={secret} />
         <CopyRow label="Servidor" value={SERVER} />
+        <p className="text-sm">Siguiente paso: <Link className="font-semibold underline" to="/dispositivos/instalar" target="_blank">instalar el programa en el ESP32</Link> (se abre en otra pestaña para no perder esta clave).</p>
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">Probar antes de instalar (para personal técnico)</summary>
           <p className="mt-2 text-muted">

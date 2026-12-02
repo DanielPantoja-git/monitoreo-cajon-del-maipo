@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Cpu, Plus } from 'lucide-react';
+import { Cpu, Plus, Usb } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { RequireRole } from '@/components/auth/RequireRole';
 import { CredentialPanel } from '@/components/devices/CredentialPanel';
@@ -102,7 +103,10 @@ function DevicesManager() {
       <Card>
         <CardHeader>
           <CardTitle>Dispositivos ({list.length})</CardTitle>
-          <Button size="sm" onClick={() => { setActionError(null); setMode({ kind: 'new' }); }}><Plus /> Nuevo dispositivo</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm"><Link to="/dispositivos/instalar"><Usb /> Instalar programa</Link></Button>
+            <Button size="sm" onClick={() => { setActionError(null); setMode({ kind: 'new' }); }}><Plus /> Nuevo dispositivo</Button>
+          </div>
         </CardHeader>
         <CardContent>
           {actionError && <Alert tone="error" className="mb-3">{actionError}</Alert>}
